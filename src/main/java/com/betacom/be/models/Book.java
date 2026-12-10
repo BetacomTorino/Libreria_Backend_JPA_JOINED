@@ -3,10 +3,13 @@ package com.betacom.be.models;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.util.HashSet;
+import java.util.Set;
 
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.format.annotation.DateTimeFormat.ISO;
 
+import com.betacom.be.enums.BookFormat;
 import com.betacom.be.enums.BooksStatus;
 
 import jakarta.persistence.Column;
@@ -18,20 +21,21 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
+import jakarta.persistence.JoinTable;
+import jakarta.persistence.ManyToMany;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 import jakarta.persistence.UniqueConstraint;
 
 @Entity
-@Table(name = "books", uniqueConstraints = @UniqueConstraint(name = "uk_books_isbn", columnNames = "isbn"))
+@Table(name = "books", uniqueConstraints = @UniqueConstraint(name = "uk_book_isbn", columnNames = "isbn"))
 public class Book {
 	@Id
 	@GeneratedValue(strategy = GenerationType.IDENTITY)
 	private Long id;
 	@Column(
 			length = 13,
-			nullable = false,
-			unique = true
+			nullable = false
 			)
 	private String isbn;
 	@Column(
@@ -44,11 +48,12 @@ public class Book {
 			columnDefinition = "TEXT"
 			)
 	private String description;
+	@Enumerated(EnumType.STRING)
 	@Column(
 			length = 20,
 			nullable = false
 			)
-	private String format;
+	private BookFormat format;
 	@Column(
 			length = 50,
 			nullable = false
@@ -74,12 +79,16 @@ public class Book {
 	private LocalDate publicationDate;
 	@Column(
 			name = "purchase_price",
+			precision = 10, 
+			scale = 2,
 			nullable = false
 			)
 	private BigDecimal purchasePrice;
 	
 	@Column(
 			name = "rental_price",
+			precision = 10, 
+			scale = 2,
 			nullable = false
 			)
 	private BigDecimal rentalPrice;
@@ -101,9 +110,14 @@ public class Book {
 			columnDefinition = "TEXT"
 			)
 	private String rejectionReason;
+	/*
+	 * non uso @CreationTimestamp per avere le registrazioni 
+	 * effettuate in blocco con lo stesso orario
+	 * */
 	@Column(
 			name = "created_at",
-			nullable = false
+			nullable = false,
+			updatable = false
 			)
 	private Instant createdAt;
 	@ManyToOne(
@@ -137,4 +151,27 @@ public class Book {
 			nullable = true
 			)
 	private String filePath;
+	
+	/*
+	 * uso dei set al posto delle liste per evitare duplicati
+	 * */
+	@ManyToMany(fetch = FetchType.LAZY)
+	@JoinTable(
+	    name = "book_authors",
+	    joinColumns = @JoinColumn(name = "book_id"),
+	    inverseJoinColumns = @JoinColumn(name = "author_id")
+	)
+	private Set<Author> authors = new HashSet<>();
+	
+	/*
+	 * uso dei set al posto delle liste per evitare duplicati
+	 * */
+	@ManyToMany(fetch = FetchType.LAZY)
+	@JoinTable(
+	    name = "book_genres",
+	    joinColumns = @JoinColumn(name = "book_id"),
+	    inverseJoinColumns = @JoinColumn(name = "genre_id")
+	)
+	
+	private Set<Genre> genres = new HashSet<>();
 }

@@ -18,7 +18,7 @@ import lombok.Setter;
 
 /** Macro-classificazione (Scolastico, Narrativa, Saggistica...). */
 @Entity
-@Table(name = "category", uniqueConstraints = @UniqueConstraint(name = "uk_categories_name", columnNames = "name"))
+@Table(name = "categories", uniqueConstraints = @UniqueConstraint(name = "uk_categories_name", columnNames = "name"))
 @Getter
 @Setter
 @NoArgsConstructor
