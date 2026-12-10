@@ -31,5 +31,5 @@ public class Category {
 	@Column(nullable = false, length = 100)
 	private String name;
 	@OneToMany(mappedBy = "category", fetch = FetchType.LAZY)
-	private List<Books> books = new ArrayList<Books>();
+	private List<Book> book = new ArrayList<Book>();
 }

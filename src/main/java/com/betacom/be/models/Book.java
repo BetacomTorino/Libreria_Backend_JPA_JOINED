@@ -24,10 +24,10 @@ import jakarta.persistence.UniqueConstraint;
 
 @Entity
 @Table(name = "books", uniqueConstraints = @UniqueConstraint(name = "uk_books_isbn", columnNames = "isbn"))
-public class Books {
+public class Book {
 	@Id
 	@GeneratedValue(strategy = GenerationType.IDENTITY)
-	private long id;
+	private Long id;
 	@Column(
 			length = 13,
 			nullable = false,

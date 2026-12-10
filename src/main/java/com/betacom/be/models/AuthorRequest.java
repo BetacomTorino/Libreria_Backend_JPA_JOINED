@@ -26,11 +26,11 @@ import lombok.ToString;
 @NoArgsConstructor
 @Entity
 @Table(name = "author_requests")
-public class AuthorRequests {
+public class AuthorRequest {
 	
 	@Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private long id;
+    private Long id;
 
     @ManyToOne(
     		fetch = FetchType.LAZY, 

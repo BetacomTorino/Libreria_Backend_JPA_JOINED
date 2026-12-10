@@ -22,18 +22,16 @@ import jakarta.persistence.Table;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
-import lombok.ToString;
 
 @Getter
 @Setter
-@ToString
 @NoArgsConstructor
 @Entity
 @Table(name = "users")
 public class User {
 	@Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private long id;
+    private Long id;
 
     @Column(
     		name = "username", 
@@ -122,5 +120,5 @@ public class User {
     		mappedBy = "user", 
     		fetch = FetchType.LAZY
     		)
-    private List<AuthorRequests> authorRequests = new ArrayList<>();
+    private List<AuthorRequest> authorRequest = new ArrayList<>();
 }
