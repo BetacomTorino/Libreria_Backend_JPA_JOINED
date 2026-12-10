@@ -1,5 +1,8 @@
 package com.betacom.be.models;
 
+import org.hibernate.annotations.OnDelete;
+import org.hibernate.annotations.OnDeleteAction;
+
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.FetchType;
@@ -13,14 +16,12 @@ import jakarta.persistence.UniqueConstraint;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
-import lombok.ToString;
 
 @Getter
 @Setter
-@ToString
 @NoArgsConstructor
 @Entity
-@Table(name = "authors", uniqueConstraints = @UniqueConstraint(name = "uk_author_user", columnNames = "user"))
+@Table(name = "authors", uniqueConstraints = @UniqueConstraint(name = "uk_author_user", columnNames = "user_id"))
 public class Author {
 	
 	@Id
@@ -56,8 +57,8 @@ public class Author {
     @OneToOne(fetch = FetchType.LAZY)
     @JoinColumn(
     		name = "user_id", 
-    		referencedColumnName = "id", 
-    		unique = true
+    		referencedColumnName = "id"
     		)
+    @OnDelete(action = OnDeleteAction.SET_NULL)
     private User user;
 }

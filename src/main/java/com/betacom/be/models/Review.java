@@ -5,6 +5,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 import jakarta.persistence.CascadeType;
+import jakarta.persistence.CheckConstraint;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.FetchType;
@@ -27,7 +28,6 @@ import lombok.extern.slf4j.Slf4j;
 @Slf4j 
 @Getter 
 @Setter 
-@ToString
 @NoArgsConstructor
 @Entity
 @Table(
@@ -41,7 +41,11 @@ import lombok.extern.slf4j.Slf4j;
 		indexes = @Index(
 				name = "idx_reviews_book_id",
 				columnList = "book_id"
-				)
+				),
+				check = @CheckConstraint(
+						name = "chk_reviews_rating",
+						constraint = "rating BETWEEN 1 AND 5"
+						)
 		)
 public class Review {
 
@@ -77,8 +81,7 @@ public class Review {
 	// La stessa validazione va comunque ripetuta nel DTO/service (@Min(1)/@Max(5)).
 	@Column(
 			name = "rating",
-			nullable = false,
-			columnDefinition = "smallint not null check (rating between 1 and 5)"
+			nullable = false
 			)
 	private Short rating;
 

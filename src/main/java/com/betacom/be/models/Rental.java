@@ -3,10 +3,9 @@ package com.betacom.be.models;
 import java.math.BigDecimal;
 import java.time.Instant;
 
-import org.hibernate.annotations.Check;
-
 import com.betacom.be.enums.RentalStatus;
 
+import jakarta.persistence.CheckConstraint;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -35,15 +34,23 @@ import lombok.ToString;
 		indexes = {
 				@Index(name = "idx_rentals_book_id", columnList = "book_id"),
 				@Index(name = "idx_rentals_status_due_at", columnList = "status, due_at")
+		},
+		check = {
+				@CheckConstraint(
+						name = "chk_rentals_due_after_start",
+						constraint = "due_at >= start_at"
+						),
+				@CheckConstraint(
+						name = "chk_rentals_penalty_amount",
+						constraint = "penalty_amount >= 0"
+						)
 		}
-		)
-@Check(name = "ck_rentals_due_after_start", constraints = "due_at IS NULL OR start_at IS NULL OR due_at >= start_at")
-@Check(name = "ck_rentals_penalty_non_negative", constraints = "penalty_amount IS NULL OR penalty_amount >= 0")
+)
 public class Rental {
 
 	@Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private long id;
+    private Long id;
 
 	// Generazione: ogni noleggio nasce da una e una sola riga d'ordine
     @OneToOne(

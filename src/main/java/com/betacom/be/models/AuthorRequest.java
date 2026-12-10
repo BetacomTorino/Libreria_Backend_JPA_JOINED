@@ -2,8 +2,12 @@ package com.betacom.be.models;
 
 import java.time.Instant;
 
+import org.hibernate.annotations.OnDelete;
+import org.hibernate.annotations.OnDeleteAction;
+
 import com.betacom.be.enums.RequestStatus;
 
+import jakarta.persistence.CheckConstraint;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -12,6 +16,7 @@ import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
+import jakarta.persistence.Index;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
@@ -25,7 +30,17 @@ import lombok.ToString;
 @ToString
 @NoArgsConstructor
 @Entity
-@Table(name = "author_requests")
+@Table(
+		name = "author_requests",
+		indexes = {
+				@Index(name = "idx_author_requests_user_id", columnList = "user_id"),
+				@Index(name = "idx_author_requests_claimed_author_id", columnList = "claimed_author_id")
+		},
+		check = @CheckConstraint(
+				name = "chk_author_requests_rejection_reason",
+				constraint = "(status = 'REJECTED') = (rejection_reason IS NOT NULL)"
+				)
+		)
 public class AuthorRequest {
 	
 	@Id
@@ -41,6 +56,8 @@ public class AuthorRequest {
     		referencedColumnName = "id", 
     		nullable = false
     		)
+    @OnDelete(action = OnDeleteAction.CASCADE)
+    @ToString.Exclude
     private User user;
 
     @ManyToOne(fetch = FetchType.LAZY)
@@ -48,6 +65,8 @@ public class AuthorRequest {
     		name = "claimed_author_id", 
     		referencedColumnName = "id"
     		)
+    @OnDelete(action = OnDeleteAction.SET_NULL)
+    @ToString.Exclude
     private Author claimedAuthor;
 
     @Column(
