@@ -22,10 +22,8 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 import lombok.ToString;
-import lombok.extern.slf4j.Slf4j;
 
 /** Recensione lasciata da un utente su un libro. */
-@Slf4j 
 @Getter 
 @Setter 
 @NoArgsConstructor

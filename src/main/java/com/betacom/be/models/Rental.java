@@ -19,6 +19,7 @@ import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.OneToOne;
 import jakarta.persistence.Table;
+import jakarta.persistence.UniqueConstraint;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
@@ -31,6 +32,12 @@ import lombok.ToString;
 @Entity
 @Table(
 		name = "rentals",
+				uniqueConstraints = {
+						// un noleggio nasce da una sola riga d'ordine
+						@UniqueConstraint(name = "uk_rentals_order_item", columnNames = "order_item_id"),
+						// un noleggio si rinnova al massimo una volta
+						@UniqueConstraint(name = "uk_rentals_previous_rental", columnNames = "previous_rental_id")
+				},
 		indexes = {
 				@Index(name = "idx_rentals_book_id", columnList = "book_id"),
 				@Index(name = "idx_rentals_status_due_at", columnList = "status, due_at")
@@ -60,8 +67,7 @@ public class Rental {
     @JoinColumn(
     		name = "order_item_id",
     		referencedColumnName = "id",
-    		nullable = false,
-    		unique = true
+    		nullable = false
     		)
     @ToString.Exclude
     private OrderItem orderItem;
@@ -94,8 +100,7 @@ public class Rental {
     @OneToOne(fetch = FetchType.LAZY)
     @JoinColumn(
     		name = "previous_rental_id",
-    		referencedColumnName = "id",
-    		unique = true
+    		referencedColumnName = "id"
     		)
     @ToString.Exclude
     private Rental previousRental;
