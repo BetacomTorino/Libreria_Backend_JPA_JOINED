@@ -1,8 +1,13 @@
 HELP.md
 target/
 .mvn/wrapper/maven-wrapper.jar
+
 !**/src/main/**/target/
 !**/src/test/**/target/
+
+### SQL ###
+define.sql
+drop.sql
 
 ### STS ###
 .apt_generated
