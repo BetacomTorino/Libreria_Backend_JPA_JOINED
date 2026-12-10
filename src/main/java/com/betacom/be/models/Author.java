@@ -20,7 +20,7 @@ import lombok.ToString;
 @ToString
 @NoArgsConstructor
 @Entity
-@Table(name = "authors", uniqueConstraints = @UniqueConstraint(name = "uk_author_user", columnNames = "user"))
+@Table(name = "authors", uniqueConstraints = @UniqueConstraint(name = "uk_author_user", columnNames = "user_id"))
 public class Author {
 	
 	@Id
@@ -56,8 +56,7 @@ public class Author {
     @OneToOne(fetch = FetchType.LAZY)
     @JoinColumn(
     		name = "user_id", 
-    		referencedColumnName = "id", 
-    		unique = true
+    		referencedColumnName = "id"
     		)
     private User user;
 }
