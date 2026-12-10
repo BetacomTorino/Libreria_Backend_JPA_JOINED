@@ -12,6 +12,7 @@ import org.springframework.format.annotation.DateTimeFormat.ISO;
 import com.betacom.be.enums.BookFormat;
 import com.betacom.be.enums.BooksStatus;
 
+import jakarta.persistence.CheckConstraint;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -26,8 +27,14 @@ import jakarta.persistence.ManyToMany;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 import jakarta.persistence.UniqueConstraint;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
 
 @Entity
+@Getter
+@Setter
+@NoArgsConstructor
 @Table(name = "books", uniqueConstraints = @UniqueConstraint(name = "uk_book_isbn", columnNames = "isbn"))
 public class Book {
 	@Id
@@ -142,7 +149,8 @@ public class Book {
 	private Integer durationMinutes;
 	@Column(
 			name = "available_copies",
-			nullable = true
+			nullable = true,
+			check = @CheckConstraint(name = "ck_books_available_copies", constraint = "available_copies >= 0")
 			)
 	private Integer availableCopies;
 	@Column(

@@ -4,6 +4,7 @@ import java.time.Instant;
 
 import com.betacom.be.enums.RequestStatus;
 
+import jakarta.persistence.CheckConstraint;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -25,7 +26,13 @@ import lombok.ToString;
 @ToString
 @NoArgsConstructor
 @Entity
-@Table(name = "author_requests")
+@Table(
+		name = "author_requests",
+		check = @CheckConstraint(
+		        name = "ck_author_requests_rejection",
+		        constraint = "(status = 'REJECTED' AND rejection_reason IS NOT NULL) OR (status <> 'REJECTED' AND rejection_reason IS NULL)"
+		    )
+		)
 public class AuthorRequest {
 	
 	@Id
