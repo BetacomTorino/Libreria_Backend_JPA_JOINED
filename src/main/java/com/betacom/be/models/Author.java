@@ -19,7 +19,7 @@ import lombok.ToString;
 @ToString
 @NoArgsConstructor
 @Entity
-@Table(name = "Autori")
+@Table(name = "author")
 public class Author {
 	
 	@Id
