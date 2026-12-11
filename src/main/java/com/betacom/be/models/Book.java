@@ -38,15 +38,13 @@ import lombok.Setter;
 @Entity
 @Table(
 		name = "books",
-		uniqueConstraints = {
-				@UniqueConstraint(name = "uk_books_isbn", columnNames = "isbn")
-				},
-				indexes = {
-						// libri di una categoria
-						@Index(name = "idx_books_category_id", columnList = "category_id"),
-						// catalogo: solo APPROVED, filtrabile per formato
-						@Index(name = "idx_books_status_format", columnList = "status, format")
-				},
+		uniqueConstraints = @UniqueConstraint(name = "uk_book_isbn", columnNames = "isbn"),
+		indexes = {
+				// libri di una categoria
+				@Index(name = "idx_books_category_id", columnList = "category_id"),
+				// catalogo: solo APPROVED, filtrabile per formato
+				@Index(name = "idx_books_status_format", columnList = "status, format")
+		},
 		check = {
 				// coerenza tra formato e colonne specifiche
 				@CheckConstraint(
