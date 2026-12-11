@@ -1,6 +1,7 @@
 package com.betacom.be.mapper;
 
 import java.util.Comparator;
+import java.util.List;
 
 import com.betacom.be.DTO.output.AuthorDTO;
 import com.betacom.be.DTO.output.BookDTO;
@@ -17,10 +18,8 @@ import com.betacom.be.models.Genre;
  * authors e genres sono LAZY e con spring.jpa.open-in-view=false fuori dalla
  * transazione darebbero LazyInitializationException.
  */
-public final class BookMap {
 
-	private BookMap() {
-	}
+public final class BookMap {
 
 	/** Vista pubblica (catalogo): senza motivo di rifiuto. */
 	public static BookDTO buildBookDTO(Book book) {
@@ -38,7 +37,7 @@ public final class BookMap {
 				.status(book.getStatus())
 				.language(LanguageDTO.builder()
 						.id(book.getLanguage().getId())
-						.name(book.getLanguage().getLang())
+						.lang(book.getLanguage().getLang())
 						.build())
 				.publisher(book.getPublisher())
 				.publicationDate(book.getPublicationDate())
@@ -73,6 +72,18 @@ public final class BookMap {
 								.build())
 						.toList())
 				.build();
+	}
+	
+	public static List<BookDTO> buildBookDTO(List<Book> books) {
+		return books.stream()
+				.map(book -> buildBookDTO(book, false))
+				.toList();
+	}
+	
+	public static List<BookDTO> buildBookDTO(List<Book> books, boolean includeRejectionReason) {
+		return books.stream()
+				.map(book -> buildBookDTO(book, false))
+				.toList();
 	}
 
 	private static boolean isAvailable(Book book) {
