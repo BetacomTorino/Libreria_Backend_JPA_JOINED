@@ -22,10 +22,10 @@ public class UserDTO {
 	private long id;
 	private String username;
 	private String email;
-	private String firtName;
+	private String firstName;
 	private String lastName;
 	private String phone;
-	private String phonePath;
+	private String photoPath;
 	private String street;
 	private String city;
 	private String zipCode;

@@ -55,7 +55,7 @@ public class OrderImpl implements IOrderServices {
 		if (user.getStatus() != UserStatus.ACTIVE)
 			throw new Exception("Utente non attivo");
 
-		List<CartItem> cart = cartRepo.findByUserIdOrderByCreatedAtAsc(userId);
+		List<CartItem> cart = cartRepo.findByUser_IdOrderByCreatedAtAsc(userId);
 		if (cart.isEmpty())
 			throw new Exception("Il carrello e' vuoto");   // un ordine ha almeno una riga
 
