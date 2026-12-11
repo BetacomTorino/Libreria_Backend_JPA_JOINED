@@ -13,5 +13,5 @@ import lombok.Setter;
 @Builder
 public class LanguageDTO {
 	private Long id;
-    private String name;
+    private String lang;
 }
