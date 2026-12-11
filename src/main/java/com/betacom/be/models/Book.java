@@ -8,8 +8,6 @@ import java.util.Set;
 
 import org.hibernate.annotations.OnDelete;
 import org.hibernate.annotations.OnDeleteAction;
-import org.springframework.format.annotation.DateTimeFormat;
-import org.springframework.format.annotation.DateTimeFormat.ISO;
 
 import com.betacom.be.enums.BookFormat;
 import com.betacom.be.enums.BooksStatus;
@@ -40,7 +38,9 @@ import lombok.Setter;
 @Entity
 @Table(
 		name = "books",
-		uniqueConstraints = @UniqueConstraint(name = "uk_book_isbn", columnNames = "isbn"),
+		uniqueConstraints = {
+				@UniqueConstraint(name = "uk_books_isbn", columnNames = "isbn")
+				},
 				indexes = {
 						// libri di una categoria
 						@Index(name = "idx_books_category_id", columnList = "category_id"),
@@ -113,11 +113,9 @@ public class Book {
 			nullable = false
 			)
 	private BookFormat format;
-	@Column(
-			length = 50,
-			nullable = false
-			)
-	private String language;
+	@ManyToOne(fetch = FetchType.LAZY, optional = false)
+	@JoinColumn(name = "language_id", nullable = false)
+	private Language language;
 	@Column(
 			length = 150,
 			nullable = false
@@ -127,12 +125,8 @@ public class Book {
 	 * per usare @DateTimeFormat dobbiamo ricevere il dato attraverso @RequestParam
 	 * da spostare nel DTO
 	 * */
-	@DateTimeFormat(
-			iso = ISO.DATE,
-			fallbackPatterns = {"dd/MM/yyyy", "dd-MM-yyyy", "yyyy/MM/dd"}
-			)
 	@Column(
-			name = "publication_date",
+			name = "publication_date", 
 			nullable = false
 			)
 	private LocalDate publicationDate;
