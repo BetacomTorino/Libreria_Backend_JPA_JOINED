@@ -40,10 +40,10 @@ import lombok.ToString;
 				name = "idx_reviews_book_id",
 				columnList = "book_id"
 				),
-				check = @CheckConstraint(
-						name = "chk_reviews_rating",
-						constraint = "rating BETWEEN 1 AND 5"
-						)
+		check = @CheckConstraint(
+				name = "chk_reviews_rating",
+				constraint = "rating BETWEEN 1 AND 5"
+				)
 		)
 public class Review {
 

@@ -82,4 +82,10 @@ public class ReviewMessage {
 			updatable = false
 			)
 	private Instant createdAt;
+	
+	// Valorizzato solo quando il messaggio viene modificato dal suo mittente 
+		@Column(
+				name = "updated_at"
+				)
+		private Instant updatedAt;
 }
