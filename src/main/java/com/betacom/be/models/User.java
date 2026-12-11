@@ -122,5 +122,5 @@ public class User {
     		mappedBy = "user", 
     		fetch = FetchType.LAZY
     		)
-    private List<AuthorRequest> authorRequest = new ArrayList<>();
+    private List<AuthorRequest> authorRequests = new ArrayList<>();
 }

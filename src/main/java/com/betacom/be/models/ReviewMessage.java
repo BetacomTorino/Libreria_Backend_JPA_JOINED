@@ -18,12 +18,10 @@ import jakarta.persistence.Table;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
-import lombok.ToString;
 
 /** Messaggio di una conversazione collegata a una recensione (es. risposta del venditore/autore). */
 @Getter
 @Setter
-@ToString
 @NoArgsConstructor
 @Entity
 @Table(
@@ -53,7 +51,6 @@ public class ReviewMessage {
 			)
 	// ON DELETE CASCADE: eliminando la recensione spariscono anche i suoi messaggi
 	@OnDelete(action = OnDeleteAction.CASCADE)
-	@ToString.Exclude
 	private Review review;
 
 	// Utente che ha scritto il messaggio (può essere l'autore della recensione o un altro utente).

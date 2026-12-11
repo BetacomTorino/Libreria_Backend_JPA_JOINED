@@ -6,6 +6,8 @@ import java.time.LocalDate;
 import java.util.HashSet;
 import java.util.Set;
 
+import org.hibernate.annotations.OnDelete;
+import org.hibernate.annotations.OnDeleteAction;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.format.annotation.DateTimeFormat.ISO;
 
@@ -21,6 +23,7 @@ import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
+import jakarta.persistence.Index;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.JoinTable;
 import jakarta.persistence.ManyToMany;
@@ -31,11 +34,60 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
-@Entity
 @Getter
 @Setter
 @NoArgsConstructor
-@Table(name = "books", uniqueConstraints = @UniqueConstraint(name = "uk_book_isbn", columnNames = "isbn"))
+@Entity
+@Table(
+		name = "books",
+		uniqueConstraints = @UniqueConstraint(name = "uk_book_isbn", columnNames = "isbn"),
+				indexes = {
+						// libri di una categoria
+						@Index(name = "idx_books_category_id", columnList = "category_id"),
+						// catalogo: solo APPROVED, filtrabile per formato
+						@Index(name = "idx_books_status_format", columnList = "status, format")
+				},
+		check = {
+				// coerenza tra formato e colonne specifiche
+				@CheckConstraint(
+						name = "chk_books_physical_columns",
+						constraint = "format <> 'PHYSICAL' OR (page_count IS NOT NULL AND available_copies IS NOT NULL "
+								+ "AND duration_minutes IS NULL AND file_path IS NULL)"
+						),
+				@CheckConstraint(
+						name = "chk_books_ebook_columns",
+						constraint = "format <> 'EBOOK' OR (page_count IS NOT NULL "
+								+ "AND duration_minutes IS NULL AND available_copies IS NULL)"
+						),
+				@CheckConstraint(
+						name = "chk_books_audiobook_columns",
+						constraint = "format <> 'AUDIOBOOK' OR (duration_minutes IS NOT NULL "
+								+ "AND page_count IS NULL AND available_copies IS NULL)"
+						),
+				// valori ammessi
+				@CheckConstraint(
+						name = "chk_books_prices",
+						constraint = "purchase_price >= 0 AND rental_price >= 0"
+						),
+				@CheckConstraint(
+						name = "chk_books_available_copies",
+						constraint = "available_copies >= 0"
+						),
+				@CheckConstraint(
+						name = "chk_books_page_count",
+						constraint = "page_count > 0"
+						),
+				@CheckConstraint(
+						name = "chk_books_duration_minutes",
+						constraint = "duration_minutes > 0"
+						),
+				// il motivo c'e' solo se il libro e' stato rifiutato
+				@CheckConstraint(
+						name = "chk_books_rejection_reason",
+						constraint = "(status = 'REJECTED') = (rejection_reason IS NOT NULL)"
+						)
+		}
+		)
 public class Book {
 	@Id
 	@GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -149,8 +201,7 @@ public class Book {
 	private Integer durationMinutes;
 	@Column(
 			name = "available_copies",
-			nullable = true,
-			check = @CheckConstraint(name = "ck_books_available_copies", constraint = "available_copies >= 0")
+			nullable = true
 			)
 	private Integer availableCopies;
 	@Column(
@@ -165,10 +216,13 @@ public class Book {
 	 * */
 	@ManyToMany(fetch = FetchType.LAZY)
 	@JoinTable(
-	    name = "book_authors",
-	    joinColumns = @JoinColumn(name = "book_id"),
-	    inverseJoinColumns = @JoinColumn(name = "author_id")
-	)
+			name = "book_authors",
+			joinColumns = @JoinColumn(name = "book_id"),
+			inverseJoinColumns = @JoinColumn(name = "author_id"),
+			// libri di un autore (book_id e' gia' coperto dalla chiave primaria)
+			indexes = @Index(name = "idx_book_authors_author_id", columnList = "author_id")
+			)
+	@OnDelete(action = OnDeleteAction.CASCADE)
 	private Set<Author> authors = new HashSet<>();
 	
 	/*
@@ -176,10 +230,12 @@ public class Book {
 	 * */
 	@ManyToMany(fetch = FetchType.LAZY)
 	@JoinTable(
-	    name = "book_genres",
-	    joinColumns = @JoinColumn(name = "book_id"),
-	    inverseJoinColumns = @JoinColumn(name = "genre_id")
-	)
-	
+			name = "book_genres",
+			joinColumns = @JoinColumn(name = "book_id"),
+			inverseJoinColumns = @JoinColumn(name = "genre_id"),
+			// filtro del catalogo per genere
+			indexes = @Index(name = "idx_book_genres_genre_id", columnList = "genre_id")
+			)
+	@OnDelete(action = OnDeleteAction.CASCADE)
 	private Set<Genre> genres = new HashSet<>();
 }

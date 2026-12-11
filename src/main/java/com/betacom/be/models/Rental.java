@@ -3,10 +3,9 @@ package com.betacom.be.models;
 import java.math.BigDecimal;
 import java.time.Instant;
 
-import org.hibernate.annotations.Check;
-
 import com.betacom.be.enums.RentalStatus;
 
+import jakarta.persistence.CheckConstraint;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -20,6 +19,7 @@ import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.OneToOne;
 import jakarta.persistence.Table;
+import jakarta.persistence.UniqueConstraint;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
@@ -32,18 +32,32 @@ import lombok.ToString;
 @Entity
 @Table(
 		name = "rentals",
+				uniqueConstraints = {
+						// un noleggio nasce da una sola riga d'ordine
+						@UniqueConstraint(name = "uk_rentals_order_item", columnNames = "order_item_id"),
+						// un noleggio si rinnova al massimo una volta
+						@UniqueConstraint(name = "uk_rentals_previous_rental", columnNames = "previous_rental_id")
+				},
 		indexes = {
 				@Index(name = "idx_rentals_book_id", columnList = "book_id"),
 				@Index(name = "idx_rentals_status_due_at", columnList = "status, due_at")
+		},
+		check = {
+				@CheckConstraint(
+						name = "chk_rentals_due_after_start",
+						constraint = "due_at >= start_at"
+						),
+				@CheckConstraint(
+						name = "chk_rentals_penalty_amount",
+						constraint = "penalty_amount >= 0"
+						)
 		}
-		)
-@Check(name = "ck_rentals_due_after_start", constraints = "due_at IS NULL OR start_at IS NULL OR due_at >= start_at")
-@Check(name = "ck_rentals_penalty_non_negative", constraints = "penalty_amount IS NULL OR penalty_amount >= 0")
+)
 public class Rental {
 
 	@Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private long id;
+    private Long id;
 
 	// Generazione: ogni noleggio nasce da una e una sola riga d'ordine
     @OneToOne(
@@ -53,8 +67,7 @@ public class Rental {
     @JoinColumn(
     		name = "order_item_id",
     		referencedColumnName = "id",
-    		nullable = false,
-    		unique = true
+    		nullable = false
     		)
     @ToString.Exclude
     private OrderItem orderItem;
@@ -87,8 +100,7 @@ public class Rental {
     @OneToOne(fetch = FetchType.LAZY)
     @JoinColumn(
     		name = "previous_rental_id",
-    		referencedColumnName = "id",
-    		unique = true
+    		referencedColumnName = "id"
     		)
     @ToString.Exclude
     private Rental previousRental;
