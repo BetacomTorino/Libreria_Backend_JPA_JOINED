@@ -1,5 +1,9 @@
 package com.betacom.be.repositories;
 
-public interface IBookRepository {
+import java.awt.print.Book;
+
+import org.springframework.data.jpa.repository.JpaRepository;
+
+public interface IBookRepository extends JpaRepository<Book, Long>{
 
 }

@@ -1,5 +1,7 @@
 package com.betacom.be.services.implementations;
 
-public class BookImpl {
+import com.betacom.be.services.interfaces.IBookServices;
+
+public class BookImpl implements IBookServices{
 
 }
