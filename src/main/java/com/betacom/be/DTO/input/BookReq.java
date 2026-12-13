@@ -111,6 +111,7 @@ public class BookReq {
 			case PHYSICAL -> pageCount != null && availableCopies != null && durationMinutes == null;
 			case EBOOK -> pageCount != null && availableCopies == null && durationMinutes == null;
 			case AUDIOBOOK -> durationMinutes != null && pageCount == null && availableCopies == null;
+			default -> false;
 		};
 	}
 }
