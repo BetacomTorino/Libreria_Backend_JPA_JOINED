@@ -38,7 +38,7 @@ import lombok.Setter;
 @Entity
 @Table(
 		name = "books",
-		uniqueConstraints = @UniqueConstraint(name = "uk_book_isbn", columnNames = "isbn"),
+		uniqueConstraints = @UniqueConstraint(name = "uk_books_isbn", columnNames = "isbn"),
 		indexes = {
 				// libri di una categoria
 				@Index(name = "idx_books_category_id", columnList = "category_id"),
