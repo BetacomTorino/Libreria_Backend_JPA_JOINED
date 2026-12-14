@@ -20,6 +20,8 @@ import com.betacom.be.models.Genre;
  */
 
 public final class BookMap {
+	
+	private BookMap() {}
 
 	/** Vista pubblica (catalogo): senza motivo di rifiuto. */
 	public static BookDTO buildBookDTO(Book book) {
@@ -82,7 +84,7 @@ public final class BookMap {
 	
 	public static List<BookDTO> buildBookDTO(List<Book> books, boolean includeRejectionReason) {
 		return books.stream()
-				.map(book -> buildBookDTO(book, false))
+				.map(book -> buildBookDTO(book, includeRejectionReason))
 				.toList();
 	}
 

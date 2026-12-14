@@ -4,7 +4,6 @@ import java.time.ZoneOffset;
 import java.util.List;
 
 import com.betacom.be.DTO.output.UserDTO;
-import com.betacom.be.enums.UserRole;
 import com.betacom.be.models.Address;
 import com.betacom.be.models.User;
 public final class UserMap {
@@ -12,7 +11,7 @@ public final class UserMap {
 		
 	}
 	
-	private static List<UserDTO> buildUserDTO(List<User> lU){
+	public static List<UserDTO> buildUserDTO(List<User> lU){
 		return lU.stream()
 				.map(u -> buildUserDTO(u))
 				.toList();
