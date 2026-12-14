@@ -39,3 +39,5 @@ build/
 
 ### Segreti locali ###
 .env
+*.pem
+src/main/resources/keys/
