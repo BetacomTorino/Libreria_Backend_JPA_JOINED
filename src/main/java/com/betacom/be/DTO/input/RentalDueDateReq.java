@@ -13,6 +13,6 @@ import lombok.ToString;
 @ToString
 @NoArgsConstructor
 public class RentalDueDateReq {
-	@NotNull(message = "La nuova scadenza e' obbligatoria")
+	@NotNull(groups = ValidationGroup.Update.class, message = "Rental_dueAt_NotNull")
 	private Instant dueAt;
 }

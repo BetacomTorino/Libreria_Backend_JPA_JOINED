@@ -9,25 +9,25 @@ import com.betacom.be.enums.RentalStatus;
 import com.betacom.be.models.OrderItem;
 
 public interface IRentalServices {
-	Long createFromOrderItem(OrderItem item, Long previousRentalId) throws Exception;
+	Long createFromOrderItem(OrderItem item, Long previousRentalId);
 
-	RentalDTO getById(Long id) throws Exception;
+	RentalDTO getById(Long id);
 
-	RentalDTO getByIdForUser(Long id, Long userId) throws Exception;
+	RentalDTO getByIdForUser(Long id, Long userId);
 
 	List<RentalDTO> listByUser(Long userId);
 
 	List<RentalDTO> list(RentalStatus status, BookFormat format);
 
-	void pickUp(Long id) throws Exception;
+	void pickUp(Long id);
 
-	void returnRental(Long id) throws Exception;
+	void returnRental(Long id);
 
-	void payPenalty(Long id) throws Exception;
+	void payPenalty(Long id);
 
-	void terminate(Long id) throws Exception;
+	void terminate(Long id);
 
-	void updateDueAt(Long id, Instant newDueAt) throws Exception;
+	void updateDueAt(Long id, Instant newDueAt);
 
 	int updateExpired();
 
