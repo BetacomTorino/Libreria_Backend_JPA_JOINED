@@ -1,5 +1,8 @@
 package com.betacom.be.controllers;
 
+import java.util.List;
+
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.validation.annotation.Validated;
@@ -15,6 +18,7 @@ import org.springframework.web.bind.annotation.RestController;
 import com.betacom.be.DTO.input.CheckoutReq;
 import com.betacom.be.DTO.input.OrderStatusReq;
 import com.betacom.be.DTO.input.ValidationGroup;
+import com.betacom.be.DTO.output.OrderDTO;
 import com.betacom.be.enums.OrderStatus;
 import com.betacom.be.services.interfaces.IOrderServices;
 
@@ -30,69 +34,48 @@ public class OrderController {
 	/* ===================== UTENTE ===================== */
 
 	@PostMapping("/orders/checkout")
-	public ResponseEntity<Object> checkout(
+	public ResponseEntity<OrderDTO> checkout(
 			@AuthenticationPrincipal(expression = "claims['userId']") Long userId,
 			@Validated(ValidationGroup.Create.class) @RequestBody CheckoutReq req) {
-		try {
-			return ResponseEntity.ok(orderS.checkout(userId, req));
-		} catch (Exception e) {
-			return ResponseEntity.badRequest().body(e.getMessage());
-		}
+		return ResponseEntity.status(HttpStatus.CREATED).body(orderS.checkout(userId, req));
 	}
 
 	@GetMapping("/orders")
-	public ResponseEntity<Object> myOrders(@AuthenticationPrincipal(expression = "claims['userId']") Long userId) {
-		try {
-			return ResponseEntity.ok(orderS.listByUser(userId));
-		} catch (Exception e) {
-			return ResponseEntity.badRequest().body(e.getMessage());
-		}
+	public ResponseEntity<List<OrderDTO>> myOrders(
+			@AuthenticationPrincipal(expression = "claims['userId']") Long userId) {
+		return ResponseEntity.ok(orderS.listByUser(userId));
 	}
 
 	@GetMapping("/orders/{id}")
-	public ResponseEntity<Object> myOrder(
+	public ResponseEntity<OrderDTO> myOrder(
 			@PathVariable Long id,
 			@AuthenticationPrincipal(expression = "claims['userId']") Long userId) {
-		try {
-			return ResponseEntity.ok(orderS.getByIdForUser(id, userId));
-		} catch (Exception e) {
-			return ResponseEntity.badRequest().body(e.getMessage());
-		}
+		return ResponseEntity.ok(orderS.getByIdForUser(id, userId));
 	}
 
 	@PostMapping("/orders/{id}/cancel")
-	public ResponseEntity<Object> cancel(
+	public ResponseEntity<OrderDTO> cancel(
 			@PathVariable Long id,
 			@AuthenticationPrincipal(expression = "claims['userId']") Long userId) {
-		try {
-			return ResponseEntity.ok(orderS.cancelByUser(id, userId));
-		} catch (Exception e) {
-			return ResponseEntity.badRequest().body(e.getMessage());
-		}
+		return ResponseEntity.ok(orderS.cancelByUser(id, userId));
 	}
 
 	/* ===================== ADMIN ===================== */
 
 	@GetMapping("/admin/orders")
-	public ResponseEntity<Object> allOrders(@RequestParam(required = false) OrderStatus status) {
+	public ResponseEntity<List<OrderDTO>> allOrders(@RequestParam(required = false) OrderStatus status) {
 		return ResponseEntity.ok(orderS.listAll(status));
 	}
 
 	@GetMapping("/admin/orders/{id}")
-	public ResponseEntity<Object> order(@PathVariable Long id) {
-		try {
-			return ResponseEntity.ok(orderS.getById(id));
-		} catch (Exception e) {
-			return ResponseEntity.badRequest().body(e.getMessage());
-		}
+	public ResponseEntity<OrderDTO> order(@PathVariable Long id) {
+		return ResponseEntity.ok(orderS.getById(id));
 	}
 
 	@PatchMapping("/admin/orders/{id}/status")
-	public ResponseEntity<Object> updateStatus(@PathVariable Long id, @Validated(ValidationGroup.Update.class) @RequestBody OrderStatusReq req) {
-		try {
-			return ResponseEntity.ok(orderS.updateStatus(id, req.getStatus()));
-		} catch (Exception e) {
-			return ResponseEntity.badRequest().body(e.getMessage());
-		}
+	public ResponseEntity<OrderDTO> updateStatus(
+			@PathVariable Long id,
+			@Validated(ValidationGroup.Update.class) @RequestBody OrderStatusReq req) {
+		return ResponseEntity.ok(orderS.updateStatus(id, req.getStatus()));
 	}
 }
