@@ -19,7 +19,7 @@ public interface IReviewServices {
 	// ---------- recensioni ----------
 
 	/** Crea una recensione per un libro. Una sola per utente/libro (UNIQUE).
-	 *  TODO V5: solo dopo acquisto/noleggio. TODO V6: l'autore non recensisce i propri libri. */
+	 *  V5: solo dopo acquisto/noleggio. V6: l'autore non recensisce i propri libri. */
 	ReviewDTO create(Long bookId, Long userId, ReviewReq req) throws Exception;
 
 	/** Modifica la propria recensione (req.id). */
@@ -36,8 +36,8 @@ public interface IReviewServices {
 
 	// ---------- conversazione (recensione <-> autore) ----------
 
-	/** Aggiunge un messaggio alla conversazione. V7: niente due messaggi di fila dallo stesso mittente.
-	 *  TODO V7: il primo messaggio deve essere dell'autore; mittente = recensore o autore del libro. */
+	/** Aggiunge un messaggio alla conversazione. V7: mittente = recensore o autore del libro,
+	 *  il primo messaggio deve essere dell'autore, niente due messaggi di fila dallo stesso mittente. */
 	ReviewMessageDTO addMessage(Long reviewId, Long senderId, ReviewMessageReq req) throws Exception;
 
 	/** Messaggi della conversazione in ordine cronologico. */

@@ -1,10 +1,14 @@
 package com.betacom.be.services.implementations;
 
 import java.time.Instant;
+import java.util.EnumSet;
 import java.util.List;
+import java.util.Set;
 
 import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -12,6 +16,9 @@ import com.betacom.be.DTO.input.ReviewMessageReq;
 import com.betacom.be.DTO.input.ReviewReq;
 import com.betacom.be.DTO.output.ReviewDTO;
 import com.betacom.be.DTO.output.ReviewMessageDTO;
+import com.betacom.be.enums.ItemType;
+import com.betacom.be.enums.OrderStatus;
+import com.betacom.be.enums.RentalStatus;
 import com.betacom.be.mapper.ReviewMap;
 import com.betacom.be.mapper.ReviewMessageMap;
 import com.betacom.be.models.Book;
@@ -19,6 +26,8 @@ import com.betacom.be.models.Review;
 import com.betacom.be.models.ReviewMessage;
 import com.betacom.be.models.User;
 import com.betacom.be.repositories.IBookRepository;
+import com.betacom.be.repositories.IOrderItemRepository;
+import com.betacom.be.repositories.IRentalRepository;
 import com.betacom.be.repositories.IReviewMessageRepository;
 import com.betacom.be.repositories.IReviewRepository;
 import com.betacom.be.repositories.IUserRepository;
@@ -29,7 +38,8 @@ import lombok.extern.slf4j.Slf4j;
 
 /*
  * BOZZA. Eccezioni ancora generiche (new Exception("...")): sostituirle con le
- * eccezioni custom del collega appena mergiate. I TODO V5/V6/V7 restano aperti.
+ * eccezioni custom del collega appena mergiate.
+ * Regole di business V5/V6/V7 implementate (vedi commenti nei metodi).
  */
 @Slf4j
 @Service
@@ -40,6 +50,15 @@ public class ReviewImpl implements IReviewServices {
 	private final IReviewMessageRepository reviewMessageRepo;
 	private final IBookRepository bookRepo;
 	private final IUserRepository userRepo;
+	private final IOrderItemRepository orderItemRepo;
+	private final IRentalRepository rentalRepo;
+
+	/** Stati che indicano un noleggio realmente avvenuto (il libro e' stato preso).
+	 *  Esclude RESERVED/SCHEDULED (non ancora iniziato) e CANCELLED.
+	 *  TODO: confermare l'insieme con il gruppo noleggi. */
+	private static final Set<RentalStatus> NOLEGGI_VALIDI = EnumSet.of(
+			RentalStatus.ACTIVE, RentalStatus.OVERDUE, RentalStatus.RETURNED,
+			RentalStatus.EXPIRED, RentalStatus.TERMINATED);
 
 	/* ===================== RECENSIONI ===================== */
 
@@ -53,10 +72,13 @@ public class ReviewImpl implements IReviewServices {
 		Book book = bookRepo.findById(bookId)
 				.orElseThrow(() -> new Exception("Libro non trovato"));
 
-		// V5 (TODO): recensione solo dopo acquisto/noleggio del libro
-		//   -> orderItemRepo / rentalRepo: verificare che l'utente possieda il libro.
-		// V6 (TODO): un autore non recensisce i propri libri
-		//   -> book.getAuthors() collegati a user.
+		// V6: un autore non recensisce i propri libri
+		if (isAuthorOf(user, book))
+			throw new Exception("Non puoi recensire un tuo libro");
+
+		// V5: recensione solo dopo acquisto o noleggio del libro
+		if (!haAcquistatoONoleggiato(userId, bookId))
+			throw new Exception("Puoi recensire solo libri che hai acquistato o noleggiato");
 
 		// UNIQUE (user_id, book_id): una sola recensione per utente/libro
 		if (reviewRepo.existsByUserIdAndBookId(userId, bookId))
@@ -107,7 +129,13 @@ public class ReviewImpl implements IReviewServices {
 		if (!bookRepo.existsById(bookId))
 			throw new Exception("Libro non trovato");
 
-		return reviewRepo.findByBookId(bookId, pageable)
+		// ordinamento di default: piu' recenti prima
+		Pageable effective = pageable.getSort().isSorted()
+				? pageable
+				: PageRequest.of(pageable.getPageNumber(), pageable.getPageSize(),
+						Sort.by(Sort.Direction.DESC, "createdAt"));
+
+		return reviewRepo.findByBookId(bookId, effective)
 				.map(r -> ReviewMap.buildReviewDTO(r));
 	}
 
@@ -132,13 +160,21 @@ public class ReviewImpl implements IReviewServices {
 		User sender = userRepo.findById(senderId)
 				.orElseThrow(() -> new Exception("Utente non trovato"));
 
-		// V7 (TODO): il mittente deve essere il recensore o l'autore del libro,
-		//   e il PRIMO messaggio deve essere dell'autore.
+		// V7: solo il recensore o l'autore del libro partecipano alla conversazione
+		boolean isRecensore = sender.getId().equals(r.getUser().getId());
+		boolean isAutore = isAuthorOf(sender, r.getBook());
+		if (!isRecensore && !isAutore)
+			throw new Exception("Solo il recensore o l'autore possono scrivere nella conversazione");
 
-		// V7 (alternanza): niente due messaggi di fila dallo stesso mittente
 		ReviewMessage last = reviewMessageRepo
 				.findFirstByReviewIdOrderByCreatedAtDescIdDesc(reviewId)
 				.orElse(null);
+
+		// V7: il primo messaggio deve essere dell'autore
+		if (last == null && !isAutore)
+			throw new Exception("Il primo messaggio deve essere scritto dall'autore");
+
+		// V7 (alternanza): niente due messaggi di fila dallo stesso mittente
 		if (last != null && last.getSender().getId().equals(senderId))
 			throw new Exception("Devi attendere la risposta dell'altro utente");
 
@@ -162,5 +198,22 @@ public class ReviewImpl implements IReviewServices {
 				.findByReviewIdOrderByCreatedAtAscIdAsc(reviewId);
 
 		return ReviewMessageMap.buildReviewMessageDTO(messages, r.getUser().getId());
+	}
+
+	/* ===================== METODI DI SUPPORTO ===================== */
+
+	/** V6: true se l'utente e' uno degli autori collegati al libro (stessa logica di OrderImpl). */
+	private boolean isAuthorOf(User user, Book book) {
+		return book.getAuthors().stream()
+				.anyMatch(a -> a.getUser() != null && a.getUser().getId().equals(user.getId()));
+	}
+
+	/** V5: true se l'utente ha acquistato (ordine non annullato) oppure noleggiato il libro. */
+	private boolean haAcquistatoONoleggiato(Long userId, Long bookId) {
+		boolean acquistato = orderItemRepo.existsByOrderUserIdAndBookIdAndTypeAndOrderStatusNot(
+				userId, bookId, ItemType.PURCHASE, OrderStatus.CANCELLED);
+		boolean noleggiato = rentalRepo.existsByUserIdAndBookIdAndStatusIn(
+				userId, bookId, NOLEGGI_VALIDI);
+		return acquistato || noleggiato;
 	}
 }
