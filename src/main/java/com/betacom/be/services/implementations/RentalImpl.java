@@ -15,6 +15,7 @@ import com.betacom.be.DTO.output.RentalDTO;
 import com.betacom.be.enums.BookFormat;
 import com.betacom.be.enums.ItemType;
 import com.betacom.be.enums.RentalStatus;
+import com.betacom.be.exceptions.LibreriaException;
 import com.betacom.be.mapper.RentalMap;
 import com.betacom.be.models.Book;
 import com.betacom.be.models.OrderItem;
@@ -57,14 +58,14 @@ public class RentalImpl implements IRentalServices {
 
 	@Override
 	@Transactional
-	public Long createFromOrderItem(OrderItem item, Long previousRentalId) throws Exception {
+	public Long createFromOrderItem(OrderItem item, Long previousRentalId) {
 		log.debug("createFromOrderItem: item {}, previous {}", item.getId(), previousRentalId);
 
 		if (item.getType() != ItemType.RENTAL)
-			throw new Exception("La riga d'ordine non e' un noleggio");
+			throw new LibreriaException("rental_order_item_not_rental");
 
 		if (rentalR.existsByOrderItemId(item.getId()))
-			throw new Exception("Esiste gia' un noleggio per questa riga d'ordine");
+			throw LibreriaException.conflict("rental_already_exists_for_order_item");
 
 		User user = item.getOrder().getUser();
 		Book book = item.getBook();
@@ -85,9 +86,9 @@ public class RentalImpl implements IRentalServices {
 		return id;
 	}
 
-	private void prepareNewRental(Rental r) throws Exception {
+	private void prepareNewRental(Rental r) {
 		if (rentalR.existsByUserIdAndBookIdAndStatusIn(r.getUser().getId(), r.getBook().getId(), IN_PROGRESS))
-			throw new Exception("Hai gia' un noleggio in corso per questo libro");
+			throw LibreriaException.conflict("rental_already_in_progress");
 
 		if (r.getBook().getFormat() == BookFormat.PHYSICAL) {
 			r.setStatus(RentalStatus.RESERVED);
@@ -99,23 +100,23 @@ public class RentalImpl implements IRentalServices {
 		}
 	}
 
-	private void prepareRenewal(Rental r, Long previousId) throws Exception {
+	private void prepareRenewal(Rental r, Long previousId) {
 		Rental prev = findRental(previousId);
 
 		if (!prev.getUser().getId().equals(r.getUser().getId())
 				|| !prev.getBook().getId().equals(r.getBook().getId()))
-			throw new Exception("Il rinnovo deve riguardare lo stesso utente e lo stesso libro");
+			throw new LibreriaException("rental_renewal_mismatch");
 
 		if (prev.getStatus() != RentalStatus.ACTIVE)
-			throw new Exception("Si puo' rinnovare solo un noleggio attivo e non in ritardo");
+			throw LibreriaException.conflict("rental_renewal_not_active");
 
 		Instant now = Instant.now();
 		Instant windowStart = prev.getDueAt().minus(renewalWindowDays, ChronoUnit.DAYS);
 		if (now.isBefore(windowStart))
-			throw new Exception("Il rinnovo e' possibile solo negli ultimi " + renewalWindowDays + " giorni del noleggio");
+			throw LibreriaException.conflict("rental_renewal_too_early");
 
 		if (rentalR.findByPreviousRentalId(prev.getId()).isPresent())
-			throw new Exception("Questo noleggio e' gia' stato rinnovato");
+			throw LibreriaException.conflict("rental_already_renewed");
 
 		r.setPreviousRental(prev);
 		r.setStatus(RentalStatus.SCHEDULED);
@@ -125,17 +126,17 @@ public class RentalImpl implements IRentalServices {
 
 	@Override
 	@Transactional(readOnly = true)
-	public RentalDTO getById(Long id) throws Exception {
+	public RentalDTO getById(Long id) {
 		log.debug("getById: {}", id);
 		return RentalMap.buildRentalDTO(findRental(id));
 	}
 
 	@Override
 	@Transactional(readOnly = true)
-	public RentalDTO getByIdForUser(Long id, Long userId) throws Exception {
+	public RentalDTO getByIdForUser(Long id, Long userId) {
 		log.debug("getByIdForUser: {} utente {}", id, userId);
 		Rental r = rentalR.findByIdAndUserId(id, userId)
-				.orElseThrow(() -> new Exception("Noleggio non trovato: " + id));
+				.orElseThrow(() -> LibreriaException.notFound("rental_not_found"));
 		return RentalMap.buildRentalDTO(r);
 	}
 
@@ -164,13 +165,13 @@ public class RentalImpl implements IRentalServices {
 
 	@Override
 	@Transactional
-	public void pickUp(Long id) throws Exception {
+	public void pickUp(Long id) {
 		log.debug("pickUp: {}", id);
 		Rental r = findRental(id);
 
 		checkPhysical(r);
 		if (r.getStatus() != RentalStatus.RESERVED)
-			throw new Exception("Si puo' ritirare solo un noleggio prenotato");
+			throw LibreriaException.conflict("rental_pickup_not_reserved");
 
 		Instant now = Instant.now();
 		r.setPickedUpAt(now);
@@ -181,13 +182,13 @@ public class RentalImpl implements IRentalServices {
 
 	@Override
 	@Transactional
-	public void returnRental(Long id) throws Exception {
+	public void returnRental(Long id) {
 		log.debug("returnRental: {}", id);
 		Rental r = findRental(id);
 
 		checkPhysical(r);
 		if (r.getStatus() != RentalStatus.ACTIVE && r.getStatus() != RentalStatus.OVERDUE)
-			throw new Exception("Si puo' restituire solo un noleggio attivo o in ritardo");
+			throw LibreriaException.conflict("rental_return_not_active");
 
 		Instant now = Instant.now();
 		r.setReturnedAt(now);
@@ -206,26 +207,26 @@ public class RentalImpl implements IRentalServices {
 
 	@Override
 	@Transactional
-	public void payPenalty(Long id) throws Exception {
+	public void payPenalty(Long id) {
 		log.debug("payPenalty: {}", id);
 		Rental r = findRental(id);
 
 		if (r.getPenaltyAmount() == null)
-			throw new Exception("Questo noleggio non ha penali");
+			throw LibreriaException.conflict("rental_no_penalty");
 		if (r.getPenaltyPaidAt() != null)
-			throw new Exception("La penale e' gia' stata pagata");
+			throw LibreriaException.conflict("rental_penalty_already_paid");
 
 		r.setPenaltyPaidAt(Instant.now());
 	}
 
 	@Override
 	@Transactional
-	public void terminate(Long id) throws Exception {
+	public void terminate(Long id) {
 		log.debug("terminate: {}", id);
 		Rental r = findRental(id);
 
 		if (!TERMINABLE.contains(r.getStatus()))
-			throw new Exception("Si puo' terminare solo un noleggio in corso");
+			throw LibreriaException.conflict("rental_terminate_not_in_progress");
 
 		boolean holdsCopy = r.getStatus() != RentalStatus.SCHEDULED;
 		r.setStatus(RentalStatus.TERMINATED);
@@ -238,17 +239,17 @@ public class RentalImpl implements IRentalServices {
 
 	@Override
 	@Transactional
-	public void updateDueAt(Long id, Instant newDueAt) throws Exception {
+	public void updateDueAt(Long id, Instant newDueAt) {
 		log.debug("updateDueAt: {} -> {}", id, newDueAt);
 		Rental r = findRental(id);
 
 		if (r.getStatus() != RentalStatus.ACTIVE
 				&& r.getStatus() != RentalStatus.OVERDUE
 				&& r.getStatus() != RentalStatus.SCHEDULED)
-			throw new Exception("La scadenza si modifica solo per noleggi attivi, in ritardo o in coda");
+			throw LibreriaException.conflict("rental_due_date_invalid_status");
 
 		if (newDueAt.isBefore(r.getStartAt()))
-			throw new Exception("La scadenza non puo' essere prima dell'inizio del noleggio");
+			throw new LibreriaException("rental_due_date_before_start");
 
 		r.setDueAt(newDueAt);
 
@@ -305,14 +306,14 @@ public class RentalImpl implements IRentalServices {
 		return unclaimed.size();
 	}
 
-	private Rental findRental(Long id) throws Exception {
+	private Rental findRental(Long id) {
 		return rentalR.findById(id)
-				.orElseThrow(() -> new Exception("Noleggio non trovato: " + id));
+				.orElseThrow(() -> LibreriaException.notFound("rental_not_found"));
 	}
 
-	private void checkPhysical(Rental r) throws Exception {
+	private void checkPhysical(Rental r) {
 		if (r.getBook().getFormat() != BookFormat.PHYSICAL)
-			throw new Exception("Operazione possibile solo per i libri fisici");
+			throw new LibreriaException("rental_physical_only");
 	}
 
 	private void cancelQueuedRenewal(Rental r) {
