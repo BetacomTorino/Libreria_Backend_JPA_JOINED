@@ -24,6 +24,8 @@ import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 
+import com.betacom.be.exceptions.SecurityErrorHandler;
+
 @Configuration
 @EnableWebSecurity
 @EnableMethodSecurity
@@ -36,7 +38,8 @@ public class SecurityConfig {
 	public SecurityFilterChain securityFilterChain(
 			HttpSecurity http,
 			JwtAuthenticationConverter jwtAuthenticationConverter,
-			@Qualifier("jwtDecoder") JwtDecoder jwtDecoder) throws Exception {
+			@Qualifier("jwtDecoder") JwtDecoder jwtDecoder,
+			SecurityErrorHandler securityErrorHandler) throws Exception {
 
 		return http
 				.csrf(csrf -> csrf.disable())
@@ -60,10 +63,13 @@ public class SecurityConfig {
 						.requestMatchers("/api/author/**").hasAnyRole("AUTHOR", "ADMIN")
 						.anyRequest().authenticated()
 				)
-				.oauth2ResourceServer(oauth2 -> oauth2.jwt(jwt -> jwt
-						.decoder(jwtDecoder)
-						.jwtAuthenticationConverter(jwtAuthenticationConverter)
-				))
+				.oauth2ResourceServer(oauth2 -> oauth2
+						.authenticationEntryPoint(securityErrorHandler)
+						.accessDeniedHandler(securityErrorHandler)
+						.jwt(jwt -> jwt
+								.decoder(jwtDecoder)
+								.jwtAuthenticationConverter(jwtAuthenticationConverter)
+						))
 				.build();
 	}
 
