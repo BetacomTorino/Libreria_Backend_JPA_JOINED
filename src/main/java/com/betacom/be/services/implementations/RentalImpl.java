@@ -132,6 +132,15 @@ public class RentalImpl implements IRentalServices {
 
 	@Override
 	@Transactional(readOnly = true)
+	public RentalDTO getByIdForUser(Long id, Long userId) throws Exception {
+		log.debug("getByIdForUser: {} utente {}", id, userId);
+		Rental r = rentalR.findByIdAndUserId(id, userId)
+				.orElseThrow(() -> new Exception("Noleggio non trovato: " + id));
+		return RentalMap.buildRentalDTO(r);
+	}
+
+	@Override
+	@Transactional(readOnly = true)
 	public List<RentalDTO> listByUser(Long userId) {
 		log.debug("listByUser: {}", userId);
 		return RentalMap.buildRentalDTOList(rentalR.findByUserIdOrderByIdDesc(userId));
@@ -141,7 +150,16 @@ public class RentalImpl implements IRentalServices {
 	@Transactional(readOnly = true)
 	public List<RentalDTO> list(RentalStatus status, BookFormat format) {
 		log.debug("list: status {}, format {}", status, format);
-		return RentalMap.buildRentalDTOList(rentalR.search(status, format));
+		List<Rental> rentals;
+		if (status != null && format != null)
+			rentals = rentalR.findByStatusAndBookFormatOrderByIdDesc(status, format);
+		else if (status != null)
+			rentals = rentalR.findByStatusOrderByIdDesc(status);
+		else if (format != null)
+			rentals = rentalR.findByBookFormatOrderByIdDesc(format);
+		else
+			rentals = rentalR.findAllByOrderByIdDesc();
+		return RentalMap.buildRentalDTOList(rentals);
 	}
 
 	@Override
@@ -275,7 +293,7 @@ public class RentalImpl implements IRentalServices {
 	@Transactional
 	public int cancelUnclaimedReservations() {
 		Instant limit = Instant.now().minus(pickupDeadlineDays, ChronoUnit.DAYS);
-		List<Rental> unclaimed = rentalR.findByStatusAndPaidBefore(RentalStatus.RESERVED, limit);
+		List<Rental> unclaimed = rentalR.findByStatusAndOrderItemOrderCreatedAtBefore(RentalStatus.RESERVED, limit);
 
 		for (Rental r : unclaimed) {
 			r.setStatus(RentalStatus.CANCELLED);

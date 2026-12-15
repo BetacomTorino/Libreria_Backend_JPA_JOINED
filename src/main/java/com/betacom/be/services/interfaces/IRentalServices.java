@@ -13,6 +13,8 @@ public interface IRentalServices {
 
 	RentalDTO getById(Long id) throws Exception;
 
+	RentalDTO getByIdForUser(Long id, Long userId) throws Exception;
+
 	List<RentalDTO> listByUser(Long userId);
 
 	List<RentalDTO> list(RentalStatus status, BookFormat format);
