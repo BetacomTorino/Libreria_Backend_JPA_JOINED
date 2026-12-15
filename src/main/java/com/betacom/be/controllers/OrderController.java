@@ -1,6 +1,7 @@
 package com.betacom.be.controllers;
 
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
@@ -19,10 +20,6 @@ import com.betacom.be.services.interfaces.IOrderServices;
 
 import lombok.RequiredArgsConstructor;
 
-/*
- * TODO (area sicurezza): quando ci sara' il login, userId va preso dall'utente autenticato
- * e non dal parametro, e gli endpoint /api/admin/** vanno riservati al ruolo ADMIN.
- */
 @RestController
 @RequestMapping("/api")
 @RequiredArgsConstructor
@@ -33,7 +30,9 @@ public class OrderController {
 	/* ===================== UTENTE ===================== */
 
 	@PostMapping("/orders/checkout")
-	public ResponseEntity<Object> checkout(@RequestParam Long userId, @Validated(ValidationGroup.Create.class) @RequestBody CheckoutReq req) {
+	public ResponseEntity<Object> checkout(
+			@AuthenticationPrincipal(expression = "claims['userId']") Long userId,
+			@Validated(ValidationGroup.Create.class) @RequestBody CheckoutReq req) {
 		try {
 			return ResponseEntity.ok(orderS.checkout(userId, req));
 		} catch (Exception e) {
@@ -42,7 +41,7 @@ public class OrderController {
 	}
 
 	@GetMapping("/orders")
-	public ResponseEntity<Object> myOrders(@RequestParam Long userId) {
+	public ResponseEntity<Object> myOrders(@AuthenticationPrincipal(expression = "claims['userId']") Long userId) {
 		try {
 			return ResponseEntity.ok(orderS.listByUser(userId));
 		} catch (Exception e) {
@@ -51,7 +50,9 @@ public class OrderController {
 	}
 
 	@GetMapping("/orders/{id}")
-	public ResponseEntity<Object> myOrder(@PathVariable Long id, @RequestParam Long userId) {
+	public ResponseEntity<Object> myOrder(
+			@PathVariable Long id,
+			@AuthenticationPrincipal(expression = "claims['userId']") Long userId) {
 		try {
 			return ResponseEntity.ok(orderS.getByIdForUser(id, userId));
 		} catch (Exception e) {
@@ -60,7 +61,9 @@ public class OrderController {
 	}
 
 	@PostMapping("/orders/{id}/cancel")
-	public ResponseEntity<Object> cancel(@PathVariable Long id, @RequestParam Long userId) {
+	public ResponseEntity<Object> cancel(
+			@PathVariable Long id,
+			@AuthenticationPrincipal(expression = "claims['userId']") Long userId) {
 		try {
 			return ResponseEntity.ok(orderS.cancelByUser(id, userId));
 		} catch (Exception e) {
