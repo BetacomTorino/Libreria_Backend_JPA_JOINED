@@ -7,6 +7,10 @@ import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.authentication.BadCredentialsException;
+import org.springframework.security.authentication.DisabledException;
+import org.springframework.security.core.AuthenticationException;
 import org.springframework.validation.FieldError;
 import org.springframework.web.HttpRequestMethodNotSupportedException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
@@ -84,6 +88,33 @@ public class ExceptionManager {
 	@ExceptionHandler(HttpRequestMethodNotSupportedException.class)
 	public ResponseEntity<ErrorResponse> handleMethodNotAllowed(HttpRequestMethodNotSupportedException e, HttpServletRequest request) {
 		return build(HttpStatus.METHOD_NOT_ALLOWED, "method_not_allowed", request, null);
+	}
+
+	// ---------- sicurezza (lanciate dentro controller e service) ----------
+
+	/** Login con username o password sbagliati. */
+	@ExceptionHandler(BadCredentialsException.class)
+	public ResponseEntity<ErrorResponse> handleBadCredentials(BadCredentialsException e, HttpServletRequest request) {
+		return build(HttpStatus.UNAUTHORIZED, "login_invalid", request, null);
+	}
+
+	/** Login di un utente non attivo (DISABLED o DELETED). */
+	@ExceptionHandler(DisabledException.class)
+	public ResponseEntity<ErrorResponse> handleDisabled(DisabledException e, HttpServletRequest request) {
+		return build(HttpStatus.FORBIDDEN, "user_not_active", request, null);
+	}
+
+	/** Ogni altro problema di autenticazione: non sappiamo chi sei. */
+	@ExceptionHandler(AuthenticationException.class)
+	public ResponseEntity<ErrorResponse> handleAuthentication(AuthenticationException e, HttpServletRequest request) {
+		log.debug("Autenticazione fallita su {} {}: {}", request.getMethod(), request.getRequestURI(), e.getMessage());
+		return build(HttpStatus.UNAUTHORIZED, "unauthorized", request, null);
+	}
+
+	/** @PreAuthorize non soddisfatto: sappiamo chi sei, ma non hai il ruolo giusto. */
+	@ExceptionHandler(AccessDeniedException.class)
+	public ResponseEntity<ErrorResponse> handleAccessDenied(AccessDeniedException e, HttpServletRequest request) {
+		return build(HttpStatus.FORBIDDEN, "access_denied", request, null);
 	}
 
 	// ---------- reti di sicurezza ----------
