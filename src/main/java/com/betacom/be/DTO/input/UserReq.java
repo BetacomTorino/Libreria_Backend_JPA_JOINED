@@ -64,7 +64,7 @@ public class UserReq {
 	private String zipCode;
 	
 	@NotBlank(message = "user-no-province", groups = ValidationGroup.Create.class)
-	@Pattern(regexp = "^[0-9]{2}", message = "user-province-invalid",
+	@Pattern(regexp = "^[A-Za-z]{2}$", message = "user-province-invalid",
 	         groups = {ValidationGroup.Create.class, ValidationGroup.Update.class})
 	private String province;
 	
