@@ -27,4 +27,6 @@ public interface IUserRepository extends JpaRepository<User, Long> {
 	//admin elenco utenti filtrato
 	List<User> findByRole(UserRole role);
 	List<User> findByStatus(UserStatus status);
+	List<User> findByRoleAndStatus(UserRole role, UserStatus status);
+	List<User> findAllByOrderByCreatedAtDesc();
 }

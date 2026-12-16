@@ -62,7 +62,7 @@ class SecurityAuthIntegrationTest {
 				  "street": "Via Roma 1",
 				  "city": "Torino",
 				  "zipCode": "10100",
-				  "province": "01"
+				  "province": "TO"
 				}
 				""";
 
