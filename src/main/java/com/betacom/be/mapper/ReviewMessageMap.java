@@ -6,7 +6,9 @@ import java.util.Objects;
 import com.betacom.be.DTO.output.ReviewMessageDTO;
 import com.betacom.be.models.ReviewMessage;
 
-public class ReviewMessageMap {
+public final class ReviewMessageMap {
+	
+	private ReviewMessageMap() {};
 
 	public static ReviewMessageDTO buildReviewMessageDTO(ReviewMessage m, Long reviewerId) {
 		return ReviewMessageDTO.builder()

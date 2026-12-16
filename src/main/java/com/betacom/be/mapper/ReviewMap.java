@@ -5,7 +5,9 @@ import java.util.List;
 import com.betacom.be.DTO.output.ReviewDTO;
 import com.betacom.be.models.Review;
 
-public class ReviewMap {
+public final class ReviewMap {
+	
+	private ReviewMap() {};
 
 	public static ReviewDTO buildReviewDTO(Review r) {
 		return ReviewDTO.builder()
