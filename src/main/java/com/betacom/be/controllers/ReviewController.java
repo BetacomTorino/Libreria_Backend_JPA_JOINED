@@ -5,6 +5,7 @@ import java.util.List;
 import org.hibernate.query.SortDirection;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort.Direction;
 import org.springframework.data.web.PageableDefault;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
@@ -38,7 +39,7 @@ public class ReviewController {
 	@GetMapping("/books/{bookId}/reviews")
 	public ResponseEntity<Page<ReviewDTO>> listByBook(
 			@PathVariable Long bookId,
-			@PageableDefault(size = 10,sort= "createdAt", direction = Sort.Direction.DESC) Pageable pageable){
+			@PageableDefault(size = 10,sort= "createdAt", direction = Direction.DESC) Pageable pageable){
 		return ResponseEntity.ok(reviewS.listByBook(bookId, pageable));
 	}
 	
