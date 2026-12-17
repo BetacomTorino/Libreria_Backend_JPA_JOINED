@@ -24,6 +24,7 @@ import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 
+import com.betacom.be.enums.UserStatus;
 import com.betacom.be.exceptions.SecurityErrorHandler;
 
 @Configuration
@@ -49,6 +50,7 @@ public class SecurityConfig {
 				)
 				.authorizeHttpRequests(auth -> auth
 						.requestMatchers("/api/auth/me").authenticated()
+						.requestMatchers(HttpMethod.GET, "/api/users/me").authenticated()
 						.requestMatchers("/api/auth/**").permitAll()
 						.requestMatchers("/swagger-ui/**", "/swagger-ui.html", "/v3/api-docs/**").permitAll()
 						.requestMatchers(HttpMethod.GET,
@@ -61,7 +63,7 @@ public class SecurityConfig {
 						).permitAll()
 						.requestMatchers("/api/admin/**").hasRole("ADMIN")
 						.requestMatchers("/api/author/**").hasAnyRole("AUTHOR", "ADMIN")
-						.anyRequest().authenticated()
+						.anyRequest().hasAnyRole("USER", "AUTHOR", "ADMIN")
 				)
 				.oauth2ResourceServer(oauth2 -> oauth2
 						.authenticationEntryPoint(securityErrorHandler)
@@ -78,6 +80,10 @@ public class SecurityConfig {
 		JwtAuthenticationConverter converter = new JwtAuthenticationConverter();
 
 		converter.setJwtGrantedAuthoritiesConverter(jwt -> {
+			String status = jwt.getClaimAsString("status");
+			if (status != null && !UserStatus.ACTIVE.name().equals(status)) {
+				return List.of(new SimpleGrantedAuthority("ROLE_DISABLED"));
+			}
 			String role = jwt.getClaimAsString("role");
 			if (role == null || role.isBlank()) {
 				return List.of();

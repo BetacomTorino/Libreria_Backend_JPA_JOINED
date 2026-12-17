@@ -102,7 +102,7 @@ public class AuthImpl implements IAuthServices {
 				.findByUsername(username)
 				.orElseThrow(() -> new UsernameNotFoundException("user-not-found"));
 
-		if (user.getStatus() != UserStatus.ACTIVE) {
+		if (user.getStatus() == UserStatus.DELETED) {
 			throw new DisabledException("user-not-active");
 		}
 
