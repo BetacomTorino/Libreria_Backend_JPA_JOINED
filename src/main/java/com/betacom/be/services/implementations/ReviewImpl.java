@@ -55,7 +55,7 @@ public class ReviewImpl implements IReviewServices{
 	@Transactional(readOnly = true)
 	public List<ReviewDTO> listMine(Long userId) {
 		
-		return ReviewMap.buildReviewDTO(reviewRepository.findByUserIdOrderByCreatedAtDesc(userId));
+		return ReviewMap.buildReviewDTOList(reviewRepository.findByUserIdOrderByCreatedAtDesc(userId));
 	}
 
 	@Override

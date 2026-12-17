@@ -6,7 +6,9 @@ import java.util.Objects;
 import com.betacom.be.DTO.output.ReviewMessageDTO;
 import com.betacom.be.models.ReviewMessage;
 
-public class ReviewMessageMap {
+public final class ReviewMessageMap {
+	
+	private ReviewMessageMap() {}
 
 	public static ReviewMessageDTO buildReviewMessageDTO(ReviewMessage m, Long reviewerId) {
 		return ReviewMessageDTO.builder()
@@ -21,7 +23,7 @@ public class ReviewMessageMap {
 				.build();
 	}
 
-	public static List<ReviewMessageDTO> buildReviewMessageDTO(List<ReviewMessage> lM, Long reviewerId) {
+	public static List<ReviewMessageDTO> buildReviewMessageDTOList(List<ReviewMessage> lM, Long reviewerId) {
 		return lM.stream()
 				.map(m -> buildReviewMessageDTO(m, reviewerId))
 				.toList();

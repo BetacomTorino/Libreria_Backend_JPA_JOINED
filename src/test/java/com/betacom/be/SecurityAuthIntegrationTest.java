@@ -129,7 +129,7 @@ class SecurityAuthIntegrationTest {
 	}
 
 	@Test
-	void disabledUserCannotLoginAndAdminCanAccessAdminEndpoints() throws Exception {
+	void disabledUserCanLoginWithRestrictedAccessDeletedUserCannotLoginAndAdminCanAccessAdminEndpoints() throws Exception {
 		User disabled = new User();
 		disabled.setUsername("bloccato");
 		disabled.setEmail("bloccato@example.com");
@@ -141,9 +141,44 @@ class SecurityAuthIntegrationTest {
 		disabled.setCreatedAt(Instant.now());
 		userRepository.save(disabled);
 
-		mockMvc.perform(post("/api/auth/login")
+		// DISABLED user can still login and inspect /api/auth/me, but cannot use logged-in features
+		MvcResult disabledLogin = mockMvc.perform(post("/api/auth/login")
 						.contentType(MediaType.APPLICATION_JSON)
 						.content("{\"username\":\"bloccato\",\"password\":\"Password1!\"}"))
+				.andExpect(status().isOk())
+				.andReturn();
+
+		String disabledToken = objectMapper.readTree(disabledLogin.getResponse().getContentAsString())
+				.get("accessToken").asString();
+
+		mockMvc.perform(get("/api/auth/me")
+						.header("Authorization", "Bearer " + disabledToken))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.status").value("DISABLED"));
+
+		mockMvc.perform(get("/api/orders")
+						.header("Authorization", "Bearer " + disabledToken))
+				.andExpect(status().isForbidden());
+
+		mockMvc.perform(get("/api/cart")
+						.header("Authorization", "Bearer " + disabledToken))
+				.andExpect(status().isForbidden());
+
+		// DELETED user cannot login at all
+		User deleted = new User();
+		deleted.setUsername("eliminato");
+		deleted.setEmail("eliminato@example.com");
+		deleted.setPasswordHash(passwordEncoder.encode("Password1!"));
+		deleted.setFirstName("Paolo");
+		deleted.setLastName("Verdi");
+		deleted.setRole(UserRole.USER);
+		deleted.setStatus(UserStatus.DELETED);
+		deleted.setCreatedAt(Instant.now());
+		userRepository.save(deleted);
+
+		mockMvc.perform(post("/api/auth/login")
+						.contentType(MediaType.APPLICATION_JSON)
+						.content("{\"username\":\"eliminato\",\"password\":\"Password1!\"}"))
 				.andExpect(status().isForbidden());
 
 		User admin = new User();

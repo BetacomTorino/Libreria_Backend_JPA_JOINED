@@ -8,21 +8,27 @@ import jakarta.validation.constraints.Size;
 import lombok.Getter;
 import lombok.Setter;
 import lombok.ToString;
+import lombok.AllArgsConstructor;
+import lombok.Builder;
+import lombok.NoArgsConstructor;
 
 @Getter
 @Setter
 @ToString
+@NoArgsConstructor
+@AllArgsConstructor
+@Builder
 public class ReviewReq {
 
-	@NotNull(groups = ValidationGroup.Update.class, message = "review-no-id")
+	@NotNull(groups = ValidationGroup.Update.class, message = "Review_id_NotNull")
 	private Long id;
 
-	@NotNull(groups = {ValidationGroup.Create.class, ValidationGroup.Update.class}, message = "review-no-rating")
-	@Min(value = 1, groups = {ValidationGroup.Create.class, ValidationGroup.Update.class}, message = "review-rating-invalid")
-	@Max(value = 5, groups = {ValidationGroup.Create.class, ValidationGroup.Update.class}, message = "review-rating-invalid")
+	@NotNull(groups = {ValidationGroup.Create.class, ValidationGroup.Update.class}, message = "Review_rating_NotNull")
+	@Min(value = 1, groups = {ValidationGroup.Create.class, ValidationGroup.Update.class}, message = "Review_rating_Min")
+	@Max(value = 5, groups = {ValidationGroup.Create.class, ValidationGroup.Update.class}, message = "Review_rating_Max")
 	private Short rating;
 
-	@NotBlank(groups = {ValidationGroup.Create.class, ValidationGroup.Update.class}, message = "review-no-text")
-	@Size(max = 2000, groups = {ValidationGroup.Create.class, ValidationGroup.Update.class}, message = "review-text-too-long")
+	@NotBlank(groups = {ValidationGroup.Create.class, ValidationGroup.Update.class}, message = "Review_text_NotBlank")
+	@Size(max = 2000, groups = {ValidationGroup.Create.class, ValidationGroup.Update.class}, message = "Review_text_Size")
 	private String text;
 }

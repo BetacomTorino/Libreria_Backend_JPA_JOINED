@@ -15,6 +15,7 @@ import com.betacom.be.exceptions.LibreriaException;
 import com.betacom.be.mapper.UserMap;
 import com.betacom.be.models.Address;
 import com.betacom.be.models.User;
+import com.betacom.be.repositories.ICartItemRepository;
 import com.betacom.be.repositories.IUserRepository;
 import com.betacom.be.services.interfaces.IUserServices;
 
@@ -27,6 +28,7 @@ import lombok.extern.slf4j.Slf4j;
 public class UserImpl implements IUserServices {
 
 	private final IUserRepository userRepo;
+	private final ICartItemRepository cartRepo;
 	private final PasswordEncoder passwordEncoder;
 
 	/* ===================== UTENTE ===================== */
@@ -114,6 +116,7 @@ public class UserImpl implements IUserServices {
 	public void deactivateOwnAccount(Long userId) {
 		log.debug("deactivateOwnAccount utente {}", userId);
 		User user = findActiveUser(userId);
+		cartRepo.deleteByUserId(userId);
 		user.setStatus(UserStatus.DELETED);
 		userRepo.save(user);
 	}
@@ -150,6 +153,9 @@ public class UserImpl implements IUserServices {
 			throw LibreriaException.conflict("user_self_status_change_not_allowed");
 		}
 		User user = findUser(id);
+		if (user.getStatus() == UserStatus.DELETED) {
+			throw LibreriaException.conflict("user_already_deleted");
+		}
 		user.setStatus(status);
 		return UserMap.buildUserDTO(userRepo.save(user));
 	}
@@ -162,6 +168,9 @@ public class UserImpl implements IUserServices {
 			throw LibreriaException.conflict("user_self_role_change_not_allowed");
 		}
 		User user = findUser(id);
+		if (user.getStatus() == UserStatus.DELETED) {
+			throw LibreriaException.conflict("user_already_deleted");
+		}
 		user.setRole(role);
 		return UserMap.buildUserDTO(userRepo.save(user));
 	}
