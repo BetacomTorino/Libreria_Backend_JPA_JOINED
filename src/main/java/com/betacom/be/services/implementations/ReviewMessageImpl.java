@@ -1,6 +1,5 @@
 package com.betacom.be.services.implementations;
 
-import java.lang.classfile.TypeAnnotation.ThrowsTarget;
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
@@ -19,7 +18,6 @@ import com.betacom.be.repositories.IReviewRepository;
 import com.betacom.be.repositories.IUserRepository;
 import com.betacom.be.services.interfaces.IReviewMessageServices;
 
-
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
@@ -37,7 +35,7 @@ public class ReviewMessageImpl implements IReviewMessageServices{
 	public List<ReviewMessageDTO> listByReview(Long reviewId) {
 		Review review = findReview(reviewId);
 		Long reviewerId = review.getUser().getId();
-		return ReviewMessageMap.buildReviewMessageDTO(
+		return ReviewMessageMap.buildReviewMessageDTOList(
 				messageRepository.findByReviewIdOrderByCreatedAtAscIdAsc(reviewId),reviewerId);
 		
 	}
