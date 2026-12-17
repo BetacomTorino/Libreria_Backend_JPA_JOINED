@@ -12,6 +12,9 @@ import lombok.ToString;
 @Getter
 @Setter
 @ToString
+@NoArgsConstructor
+@AllArgsConstructor
+@Builder
 public class ReviewReq {
 
 	@NotNull(groups = ValidationGroup.Update.class, message = "Review_id_NotNull")

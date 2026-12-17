@@ -8,7 +8,7 @@ import com.betacom.be.models.ReviewMessage;
 
 public final class ReviewMessageMap {
 	
-	private ReviewMessageMap() {};
+	private ReviewMessageMap() {}
 
 	public static ReviewMessageDTO buildReviewMessageDTO(ReviewMessage m, Long reviewerId) {
 		return ReviewMessageDTO.builder()
