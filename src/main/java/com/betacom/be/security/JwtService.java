@@ -49,6 +49,7 @@ public class JwtService {
 				.subject(user.getUsername())
 				.claim("userId", user.getId())
 				.claim("role", user.getRole().name())
+				.claim("status", user.getStatus().name())
 				.claim("type", "access")
 				.build();
 
