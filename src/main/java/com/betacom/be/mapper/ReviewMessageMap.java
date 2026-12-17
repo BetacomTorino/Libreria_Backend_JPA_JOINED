@@ -23,7 +23,7 @@ public final class ReviewMessageMap {
 				.build();
 	}
 
-	public static List<ReviewMessageDTO> buildReviewMessageDTO(List<ReviewMessage> lM, Long reviewerId) {
+	public static List<ReviewMessageDTO> buildReviewMessageDTOList(List<ReviewMessage> lM, Long reviewerId) {
 		return lM.stream()
 				.map(m -> buildReviewMessageDTO(m, reviewerId))
 				.toList();

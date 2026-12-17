@@ -7,7 +7,7 @@ import com.betacom.be.models.Review;
 
 public final class ReviewMap {
 	
-	private ReviewMap() {};
+	private ReviewMap() {}
 
 	public static ReviewDTO buildReviewDTO(Review r) {
 		return ReviewDTO.builder()
@@ -22,9 +22,9 @@ public final class ReviewMap {
 				.build();
 	}
 
-	public static List<ReviewDTO> buildReviewDTO(List<Review> lR) {
+	public static List<ReviewDTO> buildReviewDTOList(List<Review> lR) {
 		return lR.stream()
-				.map(r -> buildReviewDTO(r))
+				.map(ReviewMap::buildReviewDTO)
 				.toList();
 	}
 }
