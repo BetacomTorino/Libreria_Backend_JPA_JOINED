@@ -1,5 +1,6 @@
 package com.betacom.be.repositories;
 
+import java.util.List;
 import java.util.Optional;
 
 import org.springframework.data.domain.Page;
@@ -21,4 +22,10 @@ public interface IReviewRepository extends JpaRepository<Review, Long> {
 
 	@Query("SELECT AVG(r.rating) FROM Review r WHERE r.book.id = :bookId")
 	Double findAverageRatingByBookId(@Param("bookId") Long bookId);
+	
+
+	
+	@EntityGraph(attributePaths = {"user", "book"})
+	List<Review> findByUserIdOrderByCreatedAtDesc(Long userId);
+	
 }
