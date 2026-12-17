@@ -18,10 +18,10 @@ import lombok.ToString;
 @Builder
 public class ReviewMessageReq {
 
-	@NotNull(groups = ValidationGroup.Update.class, message = "review-message-no-id")
+	@NotNull(groups = ValidationGroup.Update.class, message = "ReviewMessage_id_NotNull")
 	private Long id;
 
-	@NotBlank(groups = {ValidationGroup.Create.class, ValidationGroup.Update.class}, message = "review-message-no-text")
-	@Size(max = 2000, groups = {ValidationGroup.Create.class, ValidationGroup.Update.class}, message = "review-message-text-too-long")
+	@NotBlank(groups = {ValidationGroup.Create.class, ValidationGroup.Update.class}, message = "ReviewMessage_text_NotBlank")
+	@Size(max = 2000, groups = {ValidationGroup.Create.class, ValidationGroup.Update.class}, message = "ReviewMessage_text_Size")
 	private String text;
 }
