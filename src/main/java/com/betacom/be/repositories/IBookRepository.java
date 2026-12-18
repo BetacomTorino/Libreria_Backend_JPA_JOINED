@@ -10,6 +10,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 import com.betacom.be.enums.BookFormat;
+import com.betacom.be.enums.BooksStatus;
 
 import com.betacom.be.models.Book;
 
@@ -30,6 +31,26 @@ public interface IBookRepository extends JpaRepository<Book, Long> {
 			);
 
 	boolean existsByIdAndAuthorsUserId(Long bookId, Long userId);
+
+	/**
+	 * RB-BOOK-7: true se il libro ha storico (ordini, noleggi o recensioni).
+	 * Queste tabelle non hanno ON DELETE CASCADE: il database rifiuterebbe l'eliminazione.
+	 * Le righe del carrello invece si cancellano da sole (CASCADE).
+	 */
+	@Query("""
+			SELECT COUNT(b) > 0 FROM Book b
+			WHERE b.id = :bookId
+			  AND (EXISTS (SELECT oi FROM OrderItem oi WHERE oi.book = b)
+			       OR EXISTS (SELECT r FROM Rental r WHERE r.book = b)
+			       OR EXISTS (SELECT rv FROM Review rv WHERE rv.book = b))
+			""")
+	boolean hasHistory(@Param("bookId") Long bookId);
+
+	/** RB-BOOK-1: ISBN unico. Versione per la creazione... */
+	boolean existsByIsbn(String isbn);
+
+	/** ...e per la modifica: si esclude il libro stesso. */
+	boolean existsByIsbnAndIdNot(String isbn, Long id);
 
 	/**
 	 * Catalogo pubblico (RB-BOOK-2: solo APPROVED) con filtri facoltativi:
@@ -79,4 +100,31 @@ public interface IBookRepository extends JpaRepository<Book, Long> {
 			  AND b.status = com.betacom.be.enums.BooksStatus.APPROVED
 			""")
 	Page<Book> findApprovedByAuthorId(@Param("authorId") Long authorId, Pageable pageable);
+
+	/** Tutti i libri di una scheda autore, in qualsiasi stato (RF-BOOK-4). */
+	Page<Book> findByAuthorsId(Long authorId, Pageable pageable);
+
+	/** Libri in un certo stato, per esempio PENDING da approvare (RF-APPR-1). */
+	Page<Book> findByStatus(BooksStatus status, Pageable pageable);
+
+	/**
+	 * Elenco di gestione dell'admin: tutti gli stati, filtri facoltativi.
+	 * Stessa tecnica del catalogo: "(:x IS NULL OR ...)" spegne il filtro quando x e' null.
+	 */
+	@Query("""
+			SELECT b FROM Book b
+			WHERE (:status IS NULL OR b.status = :status)
+			  AND (:format IS NULL OR b.format = :format)
+			  AND (:q IS NULL
+			       OR LOWER(b.title) LIKE :q
+			       OR b.isbn LIKE :q
+			       OR EXISTS (SELECT a FROM Author a
+			                  WHERE a MEMBER OF b.authors
+			                    AND LOWER(CONCAT(a.firstName, ' ', a.lastName)) LIKE :q))
+			""")
+	Page<Book> searchForAdmin(
+			@Param("status") BooksStatus status,
+			@Param("format") BookFormat format,
+			@Param("q") String q,
+			Pageable pageable);
 }
