@@ -1,6 +1,7 @@
 package com.betacom.be.unit;
 
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -18,6 +19,7 @@ import org.junit.jupiter.api.io.TempDir;
 import org.springframework.core.io.Resource;
 import org.springframework.mock.web.MockMultipartFile;
 
+import com.betacom.be.exceptions.LibreriaException;
 import com.betacom.be.services.implementations.UploadImpl;
 
 /** Unit test di UploadImpl (gestione copertine). Usa una cartella temporanea e immagini generate al volo. */
@@ -88,19 +90,21 @@ class UploadImplTest {
 
 	@Test
 	void getCover_notFound_throws() {
-		assertThrows(IllegalArgumentException.class, () -> impl.getCover("covers/inesistente.png"));
+		// RF: copertina mancante -> 404 cover_not_found
+		LibreriaException ex = assertThrows(LibreriaException.class, () -> impl.getCover("covers/inesistente.png"));
+		assertEquals("cover_not_found", ex.getCode());
 	}
 
 	@Test
 	void getCover_nullPath_throws() {
-		assertThrows(IllegalArgumentException.class, () -> impl.getCover("  "));
+		assertThrows(LibreriaException.class, () -> impl.getCover("  "));
 	}
 
 	@Test
 	void getCover_unauthorizedPath_throws() {
-		// percorso non dentro "covers/<file>" -> rifiutato
-		assertThrows(IllegalArgumentException.class, () -> impl.getCover("etc/passwd"));
-		assertThrows(IllegalArgumentException.class, () -> impl.getCover("covers/sub/dir/file.png"));
+		// percorso non dentro "covers/<file>" -> rifiutato (404, non si rivela nulla)
+		assertThrows(LibreriaException.class, () -> impl.getCover("etc/passwd"));
+		assertThrows(LibreriaException.class, () -> impl.getCover("covers/sub/dir/file.png"));
 	}
 
 	/* ---------- deleteCover ---------- */
