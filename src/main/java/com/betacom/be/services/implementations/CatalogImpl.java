@@ -25,6 +25,7 @@ import com.betacom.be.repositories.IBookRepository;
 import com.betacom.be.repositories.IReviewRepository;
 import com.betacom.be.repositories.IReviewRepository.RatingStats;
 import com.betacom.be.services.interfaces.ICatalogServices;
+import com.betacom.be.utils.QueryUtils;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -43,18 +44,15 @@ public class CatalogImpl implements ICatalogServices {
 	private final IReviewRepository reviewRep;
 	private final IAuthorRepository authorRep;
 
-	private static final int DEFAULT_PAGE_SIZE = 12;
-	private static final int MAX_PAGE_SIZE = 50;
-
 	@Transactional(readOnly = true)
 	@Override
 	public Page<BookDTO> search(CatalogFilterReq f) {
 		log.debug("search {}", f);
 
-		PageRequest pageable = buildPageable(f.getPage(), f.getSize(), f.getSort());
+		PageRequest pageable = QueryUtils.pageOf(f.getPage(), f.getSize(), buildSort(f.getSort()));
 
 		Page<Book> books = bookRep.searchCatalog(
-				toLikePattern(f.getQ()),
+				QueryUtils.likePattern(f.getQ()),
 				f.getFormat(),
 				f.getCategoryId(),
 				f.getLanguageId(),
@@ -106,7 +104,7 @@ public class CatalogImpl implements ICatalogServices {
 			throw LibreriaException.notFound("author_not_found");
 		}
 
-		Page<Book> books = bookRep.findApprovedByAuthorId(authorId, buildPageable(page, size, sort));
+		Page<Book> books = bookRep.findApprovedByAuthorId(authorId, QueryUtils.pageOf(page, size, buildSort(sort)));
 
 		Page<BookDTO> result = books.map(b -> BookMap.buildBookDTO(b));
 		fillRatings(result.getContent());
@@ -133,21 +131,6 @@ public class CatalogImpl implements ICatalogServices {
 			dto.setAverageRating(s == null ? null : s.getAverage());
 			dto.setReviewCount(s == null ? 0L : s.getCount());
 		}
-	}
-
-	/** Pagina e dimensione: valori sbagliati si correggono invece di dare errore. */
-	private PageRequest buildPageable(Integer page, Integer size, CatalogSort sort) {
-		int p = (page == null || page < 0) ? 0 : page;
-		int s = (size == null || size < 1) ? DEFAULT_PAGE_SIZE : Math.min(size, MAX_PAGE_SIZE);
-		return PageRequest.of(p, s, buildSort(sort));
-	}
-
-	/** "  Eco " -> "%eco%"; testo vuoto -> null (nessun filtro). */
-	private String toLikePattern(String q) {
-		if (q == null || q.isBlank()) {
-			return null;
-		}
-		return "%" + q.trim().toLowerCase() + "%";
 	}
 
 	/**
