@@ -107,6 +107,12 @@ public class BookReq {
 	//AsserTrue fa partire il metodo isFormatConsistent() per validare i campi in base al formato del libro
 	@AssertTrue(groups = {ValidationGroup.Create.class, ValidationGroup.Update.class}, message = "Book_formatColumns_Invalid")
 	public boolean isFormatConsistent() {
+		// formato mancante: l'errore lo da' gia' @NotNull (Book_format_NotNull).
+		// Senza questo controllo lo switch su null lancerebbe NullPointerException
+		// e il client riceverebbe 500 invece di 400.
+		if (format == null) {
+			return true;
+		}
 		return switch (format) {
 			case PHYSICAL -> pageCount != null && availableCopies != null && durationMinutes == null;
 			case EBOOK -> pageCount != null && availableCopies == null && durationMinutes == null;

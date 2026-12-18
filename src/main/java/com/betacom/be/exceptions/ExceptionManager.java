@@ -50,7 +50,8 @@ public class ExceptionManager {
 	public ResponseEntity<ErrorResponse> handleValidation(MethodArgumentNotValidException e, HttpServletRequest request) {
 		List<ErrorResponse.InvalidField> fields = e.getBindingResult().getFieldErrors().stream()
 				.sorted(Comparator.comparing(FieldError::getField))
-				.map(fe -> invalidField(fe.getField(), fe.getDefaultMessage()))
+				.map(fe -> invalidField(fe.getField(),
+						fe.isBindingFailure() ? "request_param_invalid" : fe.getDefaultMessage()))
 				.toList();
 		return build(HttpStatus.BAD_REQUEST, "validation_failed", request, fields);
 	}
