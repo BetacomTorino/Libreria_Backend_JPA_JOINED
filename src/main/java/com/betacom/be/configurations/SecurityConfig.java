@@ -59,7 +59,8 @@ public class SecurityConfig {
 								"/api/categories/**",
 								"/api/genres/**",
 								"/api/languages/**",
-								"/api/reviews/**"
+								"/api/reviews/**",
+								"/api/images/covers/**"
 						).permitAll()
 						.requestMatchers("/api/admin/**").hasRole("ADMIN")
 						.requestMatchers("/api/author/**").hasAnyRole("AUTHOR", "ADMIN")
