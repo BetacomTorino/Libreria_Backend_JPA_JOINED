@@ -31,6 +31,9 @@ public class UserReq {
 	@NotBlank(message = "user-no-password", groups = ValidationGroup.Create.class)
 	@Size(min = 8,max = 72, message = "user-password-size",
 	      groups = {ValidationGroup.Create.class, ValidationGroup.Update.class})
+	@Pattern(regexp = "^(?=.*[a-z])(?=.*[A-Z])(?=.*\\d)(?=.*[^A-Za-z0-9\\s])\\S{8,72}$",
+	         message = "user-password-weak",
+	         groups = {ValidationGroup.Create.class, ValidationGroup.Update.class})
 	private String password;
 	
 	@NotBlank(message = "user-no-first-name", groups = ValidationGroup.Create.class)
