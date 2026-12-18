@@ -12,12 +12,15 @@ import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.authentication.DisabledException;
 import org.springframework.security.core.AuthenticationException;
 import org.springframework.validation.FieldError;
+import org.springframework.web.HttpMediaTypeNotSupportedException;
 import org.springframework.web.HttpRequestMethodNotSupportedException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
+import org.springframework.web.multipart.support.MissingServletRequestPartException;
 import org.springframework.web.servlet.NoHandlerFoundException;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
 
@@ -77,6 +80,25 @@ public class ExceptionManager {
 	public ResponseEntity<ErrorResponse> handleMissingParam(MissingServletRequestParameterException e, HttpServletRequest request) {
 		return build(HttpStatus.BAD_REQUEST, "request_param_missing", request,
 				List.of(invalidField(e.getParameterName(), "request_param_missing")));
+	}
+
+	/** Upload senza il campo del file (es. "file" mancante nel form multipart). */
+	@ExceptionHandler(MissingServletRequestPartException.class)
+	public ResponseEntity<ErrorResponse> handleMissingPart(MissingServletRequestPartException e, HttpServletRequest request) {
+		return build(HttpStatus.BAD_REQUEST, "request_param_missing", request,
+				List.of(invalidField(e.getRequestPartName(), "request_param_missing")));
+	}
+
+	/** File oltre spring.servlet.multipart.max-file-size (100 MB). */
+	@ExceptionHandler(MaxUploadSizeExceededException.class)
+	public ResponseEntity<ErrorResponse> handleMaxUpload(MaxUploadSizeExceededException e, HttpServletRequest request) {
+		return build(HttpStatus.PAYLOAD_TOO_LARGE, "file_too_large", request, null);
+	}
+
+	/** Content-Type sbagliato, es. JSON su un endpoint che vuole multipart/form-data. */
+	@ExceptionHandler(HttpMediaTypeNotSupportedException.class)
+	public ResponseEntity<ErrorResponse> handleMediaType(HttpMediaTypeNotSupportedException e, HttpServletRequest request) {
+		return build(HttpStatus.UNSUPPORTED_MEDIA_TYPE, "media_type_not_supported", request, null);
 	}
 
 	/** URL che non esiste. */
