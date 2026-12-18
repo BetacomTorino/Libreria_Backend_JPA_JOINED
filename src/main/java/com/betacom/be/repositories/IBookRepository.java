@@ -46,6 +46,12 @@ public interface IBookRepository extends JpaRepository<Book, Long> {
 			""")
 	boolean hasHistory(@Param("bookId") Long bookId);
 
+	/** true se un altro libro usa la stessa copertina (nel seed alcune sono condivise). */
+	boolean existsByCoverPathAndIdNot(String coverPath, Long id);
+
+	/** true se un altro libro usa lo stesso file. */
+	boolean existsByFilePathAndIdNot(String filePath, Long id);
+
 	/** RB-BOOK-1: ISBN unico. Versione per la creazione... */
 	boolean existsByIsbn(String isbn);
 

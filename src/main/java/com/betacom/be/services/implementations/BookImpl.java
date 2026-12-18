@@ -1,5 +1,7 @@
 package com.betacom.be.services.implementations;
 
+import java.io.IOException;
+import java.io.InputStream;
 import java.time.Instant;
 import java.util.HashSet;
 import java.util.List;
@@ -8,6 +10,7 @@ import java.util.Set;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.domain.Sort.Direction;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
@@ -29,6 +32,8 @@ import com.betacom.be.repositories.IGenreRepository;
 import com.betacom.be.repositories.ILanguageRepository;
 import com.betacom.be.repositories.IUserRepository;
 import com.betacom.be.services.interfaces.IBookServices;
+import com.betacom.be.services.interfaces.IFileService;
+import com.betacom.be.services.interfaces.IUploadServices;
 import com.betacom.be.utils.QueryUtils;
 
 import lombok.RequiredArgsConstructor;
@@ -50,6 +55,11 @@ public class BookImpl implements IBookServices {
 	private final ICategoryRepository categoryRep;
 	private final ILanguageRepository languageRep;
 	private final IGenreRepository genreRep;
+	private final IUploadServices uploadS;
+	private final IFileService fileS;
+
+	/** RB-FILE-1: dimensione massima di un PDF o MP3. */
+	private static final long MAX_CONTENT_SIZE = 100L * 1024 * 1024;
 
 	// ===================== creazione e modifica (passo 2) =====================
 
@@ -86,17 +96,8 @@ public class BookImpl implements IBookServices {
 		log.debug("update bookId={} userId={}", req.getId(), userId);
 
 		boolean admin = isAdmin(userId);
-		// RB-BOOK-4: modificano l'admin e gli autori collegati
-		Book book = admin ? findBook(req.getId()) : findLinkedBook(req.getId(), userId);
-
-		Author me = null;
-		if (!admin) {
-			// un libro ritirato non si modifica: non ha transizioni nel diagramma (§7.1)
-			if (book.getStatus() == BooksStatus.WITHDRAWN) {
-				throw LibreriaException.conflict("book_withdrawn");
-			}
-			me = findMyAuthor(userId);
-		}
+		Book book = findEditableBook(req.getId(), userId, admin);
+		Author me = admin ? null : findMyAuthor(userId);
 
 		if (bookRep.existsByIsbnAndIdNot(req.getIsbn(), book.getId())) {
 			throw LibreriaException.conflict("book_isbn_exists");
@@ -117,12 +118,7 @@ public class BookImpl implements IBookServices {
 
 		applyCommonFields(book, req, me);
 
-		// RF-BOOK-6: un libro approvato modificato da un autore esce dal catalogo.
-		// Le modifiche dell'admin non cambiano lo stato (RF-BOOK-9).
-		// DRAFT, PENDING e REJECTED restano come sono: si (ri)presenta con submit.
-		if (!admin && book.getStatus() == BooksStatus.APPROVED) {
-			book.setStatus(BooksStatus.PENDING);
-		}
+		markModifiedByAuthor(book, admin);
 
 		// niente save: il libro e' "managed" e Hibernate salva le modifiche
 		// da solo alla fine della transazione (dirty checking)
@@ -229,9 +225,14 @@ public class BookImpl implements IBookServices {
 
 		// Hibernate cancella anche le righe di book_authors e book_genres;
 		// il database cancella le righe dei carrelli (ON DELETE CASCADE).
-		// I file su disco (copertina, PDF/MP3) li gestisce la parte di Manuel.
+		String coverPath = book.getCoverPath();
+		String filePath = book.getFilePath();
 		bookRep.delete(book);
 		log.debug("eliminato libro id={}", bookId);
+
+		// i file su disco si cancellano solo se nessun altro libro li usa
+		deleteCoverQuietly(coverPath, bookId);
+		deleteFileQuietly(filePath, bookId);
 	}
 
 	@Transactional
@@ -250,20 +251,54 @@ public class BookImpl implements IBookServices {
 		return BookMap.buildBookDTO(book, true);
 	}
 
-	// ===================== file (Manuel) =====================
+	// ===================== file (servizi di Manuel) =====================
 
 	@Transactional
 	@Override
 	public BookDTO uploadCover(Long bookId, MultipartFile file, Long userId) {
-		// TODO Manuel
-		return null;
+		log.debug("uploadCover bookId={} userId={}", bookId, userId);
+
+		boolean admin = isAdmin(userId);
+		Book book = findEditableBook(bookId, userId, admin);
+
+		// UploadImpl controlla che sia davvero un'immagine JPG/PNG di massimo 5 MB
+		// e segnala i problemi con IllegalArgumentException: la trasformiamo in 400.
+		String newPath;
+		try {
+			newPath = uploadS.saveCover(file);
+		} catch (IllegalArgumentException e) {
+			log.debug("copertina rifiutata: {}", e.getMessage());
+			throw new LibreriaException("book_cover_invalid");
+		}
+
+		String oldPath = book.getCoverPath();
+		book.setCoverPath(newPath);
+		markModifiedByAuthor(book, admin);
+		deleteCoverQuietly(oldPath, bookId);
+		return BookMap.buildBookDTO(book, true);
 	}
 
 	@Transactional
 	@Override
 	public BookDTO uploadContent(Long bookId, MultipartFile file, Long userId) {
-		// TODO Manuel
-		return null;
+		log.debug("uploadContent bookId={} userId={}", bookId, userId);
+
+		boolean admin = isAdmin(userId);
+		Book book = findEditableBook(bookId, userId, admin);
+
+		// RF-BOOK-2: solo ebook (PDF) e audiolibri (MP3) hanno un file
+		if (book.getFormat() == BookFormat.PHYSICAL) {
+			throw LibreriaException.conflict("book_file_not_allowed");
+		}
+		checkContent(file, book.getFormat());
+
+		String newPath = fileS.saveFile(file, book.getFormat());
+
+		String oldPath = book.getFilePath();
+		book.setFilePath(newPath);
+		markModifiedByAuthor(book, admin);
+		deleteFileQuietly(oldPath, bookId);
+		return BookMap.buildBookDTO(book, true);
 	}
 
 	// ===================== elenchi =====================
@@ -330,7 +365,106 @@ public class BookImpl implements IBookServices {
 		return book;
 	}
 
-	/** Ebook e audiolibri devono avere il file caricato (lo carica l'upload di Manuel). */
+	/**
+	 * Libro che l'utente puo' modificare (RB-BOOK-4): l'admin tutti,
+	 * l'autore solo i suoi e non quelli ritirati (nessuna transizione da WITHDRAWN, §7.1).
+	 */
+	private Book findEditableBook(Long bookId, Long userId, boolean admin) {
+		if (admin) {
+			return findBook(bookId);
+		}
+		Book book = findLinkedBook(bookId, userId);
+		if (book.getStatus() == BooksStatus.WITHDRAWN) {
+			throw LibreriaException.conflict("book_withdrawn");
+		}
+		return book;
+	}
+
+	/**
+	 * RF-BOOK-6: un libro approvato modificato da un autore esce dal catalogo.
+	 * Le modifiche dell'admin non cambiano lo stato (RF-BOOK-9).
+	 * DRAFT, PENDING e REJECTED restano come sono: si (ri)presenta con submit.
+	 */
+	private void markModifiedByAuthor(Book book, boolean admin) {
+		if (!admin && book.getStatus() == BooksStatus.APPROVED) {
+			book.setStatus(BooksStatus.PENDING);
+		}
+	}
+
+	/**
+	 * RF-BOOK-2 e RB-FILE-1: PDF per gli ebook, MP3 per gli audiolibri, massimo 100 MB.
+	 * Non ci fidiamo solo dell'estensione: leggiamo i primi byte del file
+	 * ("firma" del formato), che un file rinominato non puo' falsificare.
+	 */
+	private void checkContent(MultipartFile file, BookFormat format) {
+		if (file == null || file.isEmpty()) {
+			throw new LibreriaException("book_file_invalid");
+		}
+		if (file.getSize() > MAX_CONTENT_SIZE) {
+			throw new LibreriaException("file_too_large", HttpStatus.PAYLOAD_TOO_LARGE);
+		}
+		String name = file.getOriginalFilename() == null ? "" : file.getOriginalFilename().toLowerCase();
+
+		byte[] head;
+		try (InputStream in = file.getInputStream()) {
+			head = in.readNBytes(4);
+		} catch (IOException e) {
+			throw new LibreriaException("book_file_invalid");
+		}
+
+		boolean ok = switch (format) {
+			// un PDF comincia sempre con "%PDF"
+			case EBOOK -> name.endsWith(".pdf") && startsWith(head, '%', 'P', 'D', 'F');
+			// un MP3 comincia con il tag "ID3" oppure con un frame audio (11 bit a 1)
+			case AUDIOBOOK -> name.endsWith(".mp3") && (startsWith(head, 'I', 'D', '3')
+					|| (head.length >= 2 && (head[0] & 0xFF) == 0xFF && (head[1] & 0xE0) == 0xE0));
+			default -> false;
+		};
+		if (!ok) {
+			throw new LibreriaException("book_file_invalid");
+		}
+	}
+
+	private static boolean startsWith(byte[] data, char... prefix) {
+		if (data.length < prefix.length) {
+			return false;
+		}
+		for (int i = 0; i < prefix.length; i++) {
+			if (data[i] != (byte) prefix[i]) {
+				return false;
+			}
+		}
+		return true;
+	}
+
+	/**
+	 * Cancella una copertina non piu' usata. "Quietly": se non ci riesce scrive
+	 * un avviso nel log ma non blocca l'operazione (il dato nel database e' gia' giusto).
+	 */
+	private void deleteCoverQuietly(String coverPath, Long bookId) {
+		if (coverPath == null || bookRep.existsByCoverPathAndIdNot(coverPath, bookId)) {
+			return;
+		}
+		try {
+			uploadS.deleteCover(coverPath);
+		} catch (RuntimeException e) {
+			log.warn("copertina {} non cancellata: {}", coverPath, e.getMessage());
+		}
+	}
+
+	/** Come sopra per PDF/MP3. I file del seed sono indirizzi web: FileImpl li rifiuta e si va avanti. */
+	private void deleteFileQuietly(String filePath, Long bookId) {
+		if (filePath == null || bookRep.existsByFilePathAndIdNot(filePath, bookId)) {
+			return;
+		}
+		try {
+			fileS.deleteFile(filePath);
+		} catch (RuntimeException e) {
+			log.warn("file {} non cancellato: {}", filePath, e.getMessage());
+		}
+	}
+
+	/** Ebook e audiolibri devono avere il file caricato (uploadContent). */
 	private void checkFilePresent(Book book) {
 		if (book.getFormat() != BookFormat.PHYSICAL && book.getFilePath() == null) {
 			throw LibreriaException.conflict("book_file_missing");
