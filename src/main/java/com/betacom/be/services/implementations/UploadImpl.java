@@ -19,6 +19,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
 import com.betacom.be.services.interfaces.IUploadServices;
+import com.betacom.be.exceptions.LibreriaException;;
 
 @Service
 public class UploadImpl implements IUploadServices{
@@ -71,13 +72,17 @@ public class UploadImpl implements IUploadServices{
      */
     public Resource getCover(String coverPath) {
 
-        Path filePath = resolveCoverPath(coverPath);
+        Path filePath;
+        try {
+            filePath = resolveCoverPath(coverPath);
+        } catch (IllegalArgumentException e) {
+            throw LibreriaException.notFound("cover_not_found");
+        }
 
         if (!Files.isRegularFile(filePath) ||
                 !Files.isReadable(filePath)) {
 
-            throw new IllegalArgumentException(
-                    "Copertina non trovata");
+            throw LibreriaException.notFound("cover_not_found");
         }
 
         return new FileSystemResource(filePath);
