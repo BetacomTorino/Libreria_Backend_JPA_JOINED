@@ -104,7 +104,7 @@ class ReviewImplTest {
 		when(bookRepository.findById(9L)).thenReturn(java.util.Optional.empty());
 		LibreriaException ex = assertThrows(LibreriaException.class,
 				() -> impl.listByBook(9L, PageRequest.of(0, 10)));
-		assertEquals("book not found", ex.getCode());
+		assertEquals("book_not_found", ex.getCode());
 	}
 
 	@Test
@@ -151,7 +151,7 @@ class ReviewImplTest {
 				anyLong(), anyLong(), any(), eq(OrderStatus.CANCELLED))).thenReturn(false);
 		LibreriaException ex = assertThrows(LibreriaException.class,
 				() -> impl.create(7L, 9L, req(null, (short) 5, "ok")));
-		assertEquals("review not owned", ex.getCode());
+		assertEquals("review_not_owned", ex.getCode());
 	}
 
 	@Test
@@ -162,7 +162,7 @@ class ReviewImplTest {
 		when(reviewRepository.existsByUserIdAndBookId(7L, 9L)).thenReturn(true);
 		LibreriaException ex = assertThrows(LibreriaException.class,
 				() -> impl.create(7L, 9L, req(null, (short) 5, "ok")));
-		assertEquals("review already exists", ex.getCode());
+		assertEquals("review_already_exists", ex.getCode());
 	}
 
 	@Test
@@ -191,7 +191,7 @@ class ReviewImplTest {
 		when(reviewRepository.findByIdAndUserId(5L, 7L)).thenReturn(java.util.Optional.empty());
 		LibreriaException ex = assertThrows(LibreriaException.class,
 				() -> impl.update(7L, req(5L, (short) 3, "x")));
-		assertEquals("review not found", ex.getCode());
+		assertEquals("review_not_found", ex.getCode());
 	}
 
 	@Test

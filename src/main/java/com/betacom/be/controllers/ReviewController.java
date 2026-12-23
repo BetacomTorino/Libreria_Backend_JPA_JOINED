@@ -24,7 +24,7 @@ import com.betacom.be.DTO.input.ValidationGroup;
 import com.betacom.be.DTO.output.ReviewDTO;
 import com.betacom.be.services.interfaces.IReviewServices;
 
-import io.swagger.v3.oas.annotations.parameters.RequestBody;
+import org.springframework.web.bind.annotation.RequestBody;
 import lombok.RequiredArgsConstructor;
 
 @RestController

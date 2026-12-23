@@ -13,6 +13,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
 import com.betacom.be.enums.BookFormat;
+import com.betacom.be.exceptions.LibreriaException;
 import com.betacom.be.services.interfaces.IFileService;
 
 @Service
@@ -87,6 +88,10 @@ public class FileImpl implements IFileService {
     @Override
     public Resource loadFile(String filePath) {
 
+        if (filePath == null || filePath.isBlank()) {
+            throw LibreriaException.notFound("file_not_found");
+        }
+
         try {
             Path root = Paths.get(storagePath)
                              .toAbsolutePath()
@@ -97,11 +102,11 @@ public class FileImpl implements IFileService {
                              .normalize();
 
             if (!file.startsWith(root)) {
-                throw new SecurityException("Percorso non autorizzato");
+                throw LibreriaException.notFound("file_not_found");
             }
 
             if (!Files.exists(file) || !Files.isRegularFile(file)) {
-                throw new RuntimeException("File non trovato");
+                throw LibreriaException.notFound("file_not_found");
             }
 
             Resource resource = new UrlResource(file.toUri());
@@ -110,12 +115,12 @@ public class FileImpl implements IFileService {
                 return resource;
             }
 
-            throw new RuntimeException("File non leggibile");
+            throw LibreriaException.notFound("file_not_found");
 
-        } catch (IOException e) {
-            throw new RuntimeException(
-                "Errore durante la lettura del file", e
-            );
+        } catch (LibreriaException e) {
+            throw e;
+        } catch (Exception e) {
+            throw LibreriaException.notFound("file_not_found");
         }
     }
 
@@ -148,4 +153,3 @@ public class FileImpl implements IFileService {
         }
     }
 }
-

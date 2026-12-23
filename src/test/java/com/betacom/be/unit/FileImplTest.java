@@ -1,6 +1,7 @@
 package com.betacom.be.unit;
 
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -17,6 +18,7 @@ import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.web.multipart.MultipartFile;
 
 import com.betacom.be.enums.BookFormat;
+import com.betacom.be.exceptions.LibreriaException;
 import com.betacom.be.services.implementations.FileImpl;
 
 /** Unit test di FileImpl (salvataggio/lettura/cancellazione dei file ebook/audiobook). */
@@ -81,12 +83,14 @@ class FileImplTest {
 	@Test
 	void loadFile_notFound_throws() {
 		String missing = tmp.resolve("ebooks/inesistente.pdf").toString();
-		assertThrows(RuntimeException.class, () -> impl.loadFile(missing));
+		LibreriaException ex = assertThrows(LibreriaException.class, () -> impl.loadFile(missing));
+		assertEquals("file_not_found", ex.getCode());
 	}
 
 	@Test
 	void loadFile_outsideRoot_throws() {
-		assertThrows(SecurityException.class, () -> impl.loadFile("/etc/hosts"));
+		LibreriaException ex = assertThrows(LibreriaException.class, () -> impl.loadFile("/etc/hosts"));
+		assertEquals("file_not_found", ex.getCode());
 	}
 
 	/* ---------- deleteFile ---------- */
