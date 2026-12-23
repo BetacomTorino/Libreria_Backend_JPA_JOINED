@@ -96,10 +96,10 @@ public class AuthImpl implements IAuthServices {
 			throw new IllegalArgumentException("refresh-token-missing");
 		}
 
-		String username = jwtService.validateRefreshToken(refreshToken);
+		Long userId = Long.valueOf(jwtService.validateRefreshToken(refreshToken));
 
 		User user = userRepository
-				.findByUsername(username)
+				.findById(userId)
 				.orElseThrow(() -> new UsernameNotFoundException("user-not-found"));
 
 		if (user.getStatus() == UserStatus.DELETED) {
