@@ -29,4 +29,6 @@ public interface IUserRepository extends JpaRepository<User, Long> {
 	List<User> findByStatus(UserStatus status);
 	List<User> findByRoleAndStatus(UserRole role, UserStatus status);
 	List<User> findAllByOrderByCreatedAtDesc();
+	//statistiche: utenti esclusi quelli in un certo stato
+	long countByStatusNot(UserStatus status);
 }
