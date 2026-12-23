@@ -64,7 +64,8 @@ public class JwtService {
 				.issuer(issuer)
 				.issuedAt(now)
 				.expiresAt(now.plus(refreshExpirationDays, ChronoUnit.DAYS))
-				.subject(user.getUsername())
+				// l'id, non lo username: lo username si puo' cambiare e passare a un altro account
+				.subject(user.getId().toString())
 				.claim("type", "refresh")
 				.build();
 

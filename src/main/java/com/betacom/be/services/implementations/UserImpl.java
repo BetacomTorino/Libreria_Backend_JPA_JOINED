@@ -121,11 +121,15 @@ public class UserImpl implements IUserServices {
 		userRepo.save(user);
 	}
 
-		@Override
+	@Override
 	@Transactional
 	public void deactivateOwnAccount(Long userId) {
 		log.debug("deactivateOwnAccount utente {}", userId);
 		User user = findActiveUser(userId);
+		// solo un altro admin puo' eliminare un admin: cosi' ne resta sempre almeno uno
+		if (user.getRole() == UserRole.ADMIN) {
+			throw LibreriaException.conflict("user_admin_self_delete_not_allowed");
+		}
 		markDeleted(user);
 		userRepo.save(user);
 	}

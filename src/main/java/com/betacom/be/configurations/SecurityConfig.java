@@ -27,6 +27,10 @@ import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 import com.betacom.be.enums.UserStatus;
 import com.betacom.be.exceptions.SecurityErrorHandler;
 
+import org.springframework.security.oauth2.server.resource.InvalidBearerTokenException;
+import com.betacom.be.models.User;
+import com.betacom.be.repositories.IUserRepository;
+
 @Configuration
 @EnableWebSecurity
 @EnableMethodSecurity
@@ -76,20 +80,27 @@ public class SecurityConfig {
 				.build();
 	}
 
+	/**
+	 * RF-AUTH-6: stato e ruolo si leggono dal database a ogni richiesta, non dal token.
+	 * Cosi' disattivazione, eliminazione e cambio di ruolo valgono subito.
+	 */
 	@Bean
-	public JwtAuthenticationConverter jwtAuthenticationConverter() {
+	public JwtAuthenticationConverter jwtAuthenticationConverter(IUserRepository userRepo) {
 		JwtAuthenticationConverter converter = new JwtAuthenticationConverter();
 
 		converter.setJwtGrantedAuthoritiesConverter(jwt -> {
-			String status = jwt.getClaimAsString("status");
-			if (status != null && !UserStatus.ACTIVE.name().equals(status)) {
+			Long userId = jwt.getClaim("userId");
+			User user = (userId == null) ? null : userRepo.findById(userId).orElse(null);
+
+			// account inesistente o eliminato: il token non vale piu' -> 401
+			if (user == null || user.getStatus() == UserStatus.DELETED) {
+				throw new InvalidBearerTokenException("account eliminato o inesistente");
+			}
+			// disattivato: puo' solo leggere il proprio profilo
+			if (user.getStatus() == UserStatus.DISABLED) {
 				return List.of(new SimpleGrantedAuthority("ROLE_DISABLED"));
 			}
-			String role = jwt.getClaimAsString("role");
-			if (role == null || role.isBlank()) {
-				return List.of();
-			}
-			return List.of(new SimpleGrantedAuthority("ROLE_" + role));
+			return List.of(new SimpleGrantedAuthority("ROLE_" + user.getRole().name()));
 		});
 
 		return converter;
