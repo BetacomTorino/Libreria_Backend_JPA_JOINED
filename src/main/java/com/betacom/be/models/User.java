@@ -112,6 +112,10 @@ public class User {
     		)
     private Instant createdAt;
 
+	 /** Quando l'account e' stato eliminato; null se non lo e' o se e' gia' stato anonimizzato. */
+    @Column(name = "deleted_at")
+    private Instant deletedAt;
+
     @OneToOne(
     		mappedBy = "user", 
     		fetch = FetchType.LAZY

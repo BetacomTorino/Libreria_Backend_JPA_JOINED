@@ -1,6 +1,7 @@
 package com.betacom.be.unit;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
@@ -10,6 +11,10 @@ import static org.mockito.Mockito.when;
 
 import java.util.List;
 import java.util.Optional;
+import java.time.Instant;
+import java.time.temporal.ChronoUnit;
+import org.springframework.test.util.ReflectionTestUtils;
+import com.betacom.be.repositories.IAuthorRequestRepository;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -39,6 +44,7 @@ class UserImplTest {
 	@Mock private IUserRepository userRepo;
 	@Mock private ICartItemRepository cartRepo;
 	@Mock private PasswordEncoder passwordEncoder;
+	@Mock private IAuthorRequestRepository requestRepo;
 	@InjectMocks private UserImpl impl;
 
 	@BeforeEach
@@ -238,5 +244,38 @@ class UserImplTest {
 	void getById_notFound_404() {
 		when(userRepo.findById(9L)).thenReturn(Optional.empty());
 		assertEquals("user_not_found", expect(() -> impl.getById(9L)).getCode());
+	}
+
+	@Test
+	void updateStatus_restore_withinLimit() {
+		ReflectionTestUtils.setField(impl, "restoreDays", 15);
+		User u = user(2L, UserStatus.DELETED);
+		u.setDeletedAt(Instant.now().minus(14, ChronoUnit.DAYS));
+		when(userRepo.findById(2L)).thenReturn(Optional.of(u));
+		assertEquals(UserStatus.ACTIVE, impl.updateStatus(2L, UserStatus.ACTIVE, 1L).getStatus());
+		assertNull(u.getDeletedAt());
+	}
+
+	@Test
+	void updateStatus_restore_tooLate_conflict() {
+		ReflectionTestUtils.setField(impl, "restoreDays", 15);
+		User u = user(2L, UserStatus.DELETED);
+		u.setDeletedAt(Instant.now().minus(16, ChronoUnit.DAYS));
+		when(userRepo.findById(2L)).thenReturn(Optional.of(u));
+		assertEquals("user_already_deleted",
+				expect(() -> impl.updateStatus(2L, UserStatus.ACTIVE, 1L)).getCode());
+	}
+
+	@Test
+	void anonymizeExpired_removesPersonalData() {
+		User u = user(2L, UserStatus.DELETED);
+		u.setDeletedAt(Instant.now().minus(16, ChronoUnit.DAYS));
+		when(userRepo.findByStatusAndDeletedAtBefore(any(), any())).thenReturn(List.of(u));
+		assertEquals(1, impl.anonymizeExpired());
+		verify(requestRepo).deleteByUserId(2L);
+		assertEquals("deleted_2", u.getUsername());
+		assertEquals("deleted_2@example.invalid", u.getEmail());
+		assertEquals("Anonimizzato", u.getLastName());
+		assertNull(u.getDeletedAt());
 	}
 }

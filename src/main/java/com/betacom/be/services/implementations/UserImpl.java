@@ -15,9 +15,14 @@ import com.betacom.be.exceptions.LibreriaException;
 import com.betacom.be.mapper.UserMap;
 import com.betacom.be.models.Address;
 import com.betacom.be.models.User;
+import com.betacom.be.repositories.IAuthorRequestRepository;
 import com.betacom.be.repositories.ICartItemRepository;
 import com.betacom.be.repositories.IUserRepository;
 import com.betacom.be.services.interfaces.IUserServices;
+import java.time.Instant;
+import java.time.temporal.ChronoUnit;
+import org.springframework.beans.factory.annotation.Value;
+import com.betacom.be.repositories.IAuthorRequestRepository;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -30,6 +35,11 @@ public class UserImpl implements IUserServices {
 	private final IUserRepository userRepo;
 	private final ICartItemRepository cartRepo;
 	private final PasswordEncoder passwordEncoder;
+	private final IAuthorRequestRepository requestRepo;
+
+	/** Giorni in cui un account eliminato si puo' ancora recuperare. */
+	@Value("${user.restore-days:15}")
+	private int restoreDays;
 
 	/* ===================== UTENTE ===================== */
 
@@ -111,13 +121,12 @@ public class UserImpl implements IUserServices {
 		userRepo.save(user);
 	}
 
-	@Override
+		@Override
 	@Transactional
 	public void deactivateOwnAccount(Long userId) {
 		log.debug("deactivateOwnAccount utente {}", userId);
 		User user = findActiveUser(userId);
-		cartRepo.deleteByUserId(userId);
-		user.setStatus(UserStatus.DELETED);
+		markDeleted(user);
 		userRepo.save(user);
 	}
 
@@ -154,9 +163,17 @@ public class UserImpl implements IUserServices {
 		}
 		User user = findUser(id);
 		if (user.getStatus() == UserStatus.DELETED) {
-			throw LibreriaException.conflict("user_already_deleted");
+			// unico passaggio possibile: il recupero, entro restoreDays giorni
+			if (status != UserStatus.ACTIVE || !isRestorable(user)) {
+				throw LibreriaException.conflict("user_already_deleted");
+			}
+			user.setDeletedAt(null);
 		}
-		user.setStatus(status);
+		if (status == UserStatus.DELETED) {
+			markDeleted(user);
+		} else {
+			user.setStatus(status);
+		}
 		return UserMap.buildUserDTO(userRepo.save(user));
 	}
 
@@ -173,6 +190,63 @@ public class UserImpl implements IUserServices {
 		}
 		user.setRole(role);
 		return UserMap.buildUserDTO(userRepo.save(user));
+	}
+
+	/* ===================== JOB ===================== */
+
+	@Override
+	@Transactional
+	public int anonymizeExpired() {
+		List<User> expired = userRepo.findByStatusAndDeletedAtBefore(UserStatus.DELETED, restoreLimit());
+		expired.forEach(this::anonymize);
+		if (!expired.isEmpty()) {
+			log.info("anonymizeExpired: anonimizzati {} account", expired.size());
+		}
+		return expired.size();
+	}
+
+	/** Eliminazione: i dati restano, cosi' l'admin puo' ripristinare l'account. */
+	private void markDeleted(User user) {
+		cartRepo.deleteByUserId(user.getId());
+		user.setStatus(UserStatus.DELETED);
+		user.setDeletedAt(Instant.now());
+	}
+
+	/** Chi e' stato eliminato prima di questo istante non si recupera piu'. */
+	private Instant restoreLimit() {
+		return Instant.now().minus(restoreDays, ChronoUnit.DAYS);
+	}
+
+	/** deletedAt e' null se l'account e' gia' stato anonimizzato. */
+	private boolean isRestorable(User user) {
+		return user.getDeletedAt() != null && !user.getDeletedAt().isBefore(restoreLimit());
+	}
+
+	/**
+	 * RB-USR-2: l'account non si cancella, perche' ordini, noleggi e recensioni lo usano;
+	 * si tolgono i dati personali. Stessi valori dell'utente 8 in data.sql.
+	 */
+	private void anonymize(User user) {
+		Long id = user.getId();
+
+		// contengono la biografia, e una richiesta PENDING non deve poter essere approvata
+		requestRepo.deleteByUserId(id);
+		// la scheda autore resta (e' pubblica e ha i suoi libri) ma torna senza account
+		if (user.getAuthor() != null) {
+			user.getAuthor().setUser(null);
+		}
+
+		// username ed email sono unici e obbligatori: l'id li rende diversi per ogni account
+		user.setUsername("deleted_" + id);
+		user.setEmail("deleted_" + id + "@example.invalid");
+		// non e' un hash BCrypt, quindi nessuna password puo' corrispondere
+		user.setPasswordHash("!ACCOUNT_DELETED!");
+		user.setFirstName("Utente");
+		user.setLastName("Anonimizzato");
+		user.setPhone(null);
+		user.setPhotoPath(null);
+		user.setAddress(null);
+		user.setDeletedAt(null); // non piu' recuperabile
 	}
 
 	/* ===================== METODI DI SUPPORTO ===================== */
