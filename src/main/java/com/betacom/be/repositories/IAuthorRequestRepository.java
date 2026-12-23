@@ -38,4 +38,7 @@ public interface IAuthorRequestRepository extends JpaRepository<AuthorRequest, L
 
 	/** Numero di richieste in un certo stato (statistiche). */
 	long countByStatus(RequestStatus status);
+
+	/** Elimina tutte le richieste di un utente (anonimizzazione dell'account). */
+	void deleteByUserId(Long userId);
 }

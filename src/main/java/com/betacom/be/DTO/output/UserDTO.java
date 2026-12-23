@@ -1,5 +1,6 @@
 package com.betacom.be.DTO.output;
 
+import java.time.Instant;
 import java.time.OffsetDateTime;
 
 import com.betacom.be.enums.UserRole;
@@ -33,6 +34,6 @@ public class UserDTO {
 	private UserRole role;
 	private UserStatus status;
 	private OffsetDateTime createdAt;
-	
-
+	/** Data di eliminazione, finche' l'account si puo' recuperare. */
+	private Instant deletedAt;
 }

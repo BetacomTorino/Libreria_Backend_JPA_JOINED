@@ -29,4 +29,7 @@ public interface IUserServices {
 	UserDTO updateStatus(Long id, UserStatus status, Long adminId);
 
 	UserDTO updateRole(Long id, UserRole role, Long adminId);
+
+	/** Anonimizza gli account eliminati da piu' di user.restore-days giorni; restituisce quanti. */
+	int anonymizeExpired();
 }

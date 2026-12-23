@@ -35,6 +35,7 @@ public final class UserMap {
 				.role(u.getRole())
 				.status(u.getStatus())
 				.createdAt(u.getCreatedAt() == null ? null : u.getCreatedAt().atOffset(ZoneOffset.UTC))
+				.deletedAt(u.getDeletedAt())
 				
 				.build();
 	}

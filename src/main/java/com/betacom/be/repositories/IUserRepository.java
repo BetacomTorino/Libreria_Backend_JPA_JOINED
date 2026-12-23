@@ -1,5 +1,6 @@
 package com.betacom.be.repositories;
 
+import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 
@@ -29,6 +30,8 @@ public interface IUserRepository extends JpaRepository<User, Long> {
 	List<User> findByStatus(UserStatus status);
 	List<User> findByRoleAndStatus(UserRole role, UserStatus status);
 	List<User> findAllByOrderByCreatedAtDesc();
+	//account eliminati prima di una certa data: da anonimizzare
+	List<User> findByStatusAndDeletedAtBefore(UserStatus status, Instant limit);
 	//statistiche: utenti esclusi quelli in un certo stato
 	long countByStatusNot(UserStatus status);
 }
