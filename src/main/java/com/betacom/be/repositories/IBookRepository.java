@@ -133,4 +133,7 @@ public interface IBookRepository extends JpaRepository<Book, Long> {
 			@Param("format") BookFormat format,
 			@Param("q") String q,
 			Pageable pageable);
+
+	/** Numero di libri in un certo stato (statistiche). */
+	long countByStatus(BooksStatus status);
 }

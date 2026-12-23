@@ -35,4 +35,7 @@ public interface IAuthorRequestRepository extends JpaRepository<AuthorRequest, L
 
 	/** true se la scheda autore e' gia' rivendicata da una richiesta in quello stato (es. PENDING). */
 	boolean existsByClaimedAuthorIdAndStatus(Long authorId, RequestStatus status);
+
+	/** Numero di richieste in un certo stato (statistiche). */
+	long countByStatus(RequestStatus status);
 }
