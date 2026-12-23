@@ -1,10 +1,7 @@
 package com.betacom.be.services.implementations;
 
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.Pageable;
 import java.time.Instant;
 import java.util.List;
-
 
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -73,10 +70,10 @@ public class ReviewImpl implements IReviewServices{
 		
 		boolean rented = orderItemRepository.existsByOrderUserIdAndBookIdAndTypeAndOrderStatusNot(userId, bookId, ItemType.RENTAL, OrderStatus.CANCELLED);
 		if(!purchased && !rented)
-			throw LibreriaException.forbidden("review not owned");
+			throw LibreriaException.forbidden("review_not_owned");
 		//una sola recensione per utente per libro
 		if(reviewRepository.existsByUserIdAndBookId(userId,bookId))
-			throw LibreriaException.conflict("review already exists");
+			throw LibreriaException.conflict("review_already_exists");
 		Review review = new Review();
 		review.setUser(userRepository.getReferenceById(userId));
 		review.setBook(book);
@@ -91,10 +88,11 @@ public class ReviewImpl implements IReviewServices{
 	}
 
 	@Override
+	@Transactional
 	public ReviewDTO update(Long userId, ReviewReq req) {
 		// cerca la recensione solo tra quelle dell'utente: quelle degli altri risultano non trovate
 		Review review = reviewRepository.findByIdAndUserId(req.getId(), userId)
-				.orElseThrow(() -> LibreriaException.notFound("review not found"));
+				.orElseThrow(() -> LibreriaException.notFound("review_not_found"));
 		review.setRating(req.getRating());
 		review.setText(req.getText().trim());
 		review.setUpdatedAt(Instant.now());
@@ -107,7 +105,7 @@ public class ReviewImpl implements IReviewServices{
 	@Transactional
 	public void deleteMine(Long userId, Long reviewId) {
 		Review review = reviewRepository.findByIdAndUserId(reviewId, userId)
-				.orElseThrow(() -> LibreriaException.notFound("review not found"));
+				.orElseThrow(() -> LibreriaException.notFound("review_not_found"));
 		reviewRepository.delete(review);
 		log.debug("recensione {} cancellata da utente {}", reviewId, userId);
 		
@@ -118,17 +116,17 @@ public class ReviewImpl implements IReviewServices{
 	@Transactional
 	public void deleteAsAdmin(Long reviewId) {
 		Review review = reviewRepository.findById(reviewId)
-				.orElseThrow(() -> LibreriaException.notFound("review not found"));
+				.orElseThrow(() -> LibreriaException.notFound("review_not_found"));
 		reviewRepository.delete(review);
-		log.debug("recensione {} cancellata dall'admin");
+		log.debug("recensione {} cancellata dall'admin", reviewId);
 		
 	}
 	/* ================ SUPPORTO ============== */
 	private Book findApprovedBook(Long bookId) {
 		Book book = bookRepository.findById(bookId)
-				.orElseThrow(() -> LibreriaException.notFound("book not found"));
+				.orElseThrow(() -> LibreriaException.notFound("book_not_found"));
 		if(book.getStatus() != BooksStatus.APPROVED)
-			throw LibreriaException.notFound("book not found");
+			throw LibreriaException.notFound("book_not_found");
 		return book;
 	}
 
