@@ -45,4 +45,8 @@ public interface IRentalRepository extends JpaRepository<Rental, Long> {
 
 	@EntityGraph(attributePaths = "book")
 	List<Rental> findByStatusAndOrderItemOrderCreatedAtBefore(RentalStatus status, Instant limit);
+
+	/** Noleggi dell'utente in certi stati ("La mia libreria"). */
+	@EntityGraph(attributePaths = "book")
+	List<Rental> findByUserIdAndStatusInOrderByIdAsc(Long userId, Collection<RentalStatus> statuses);
 }
