@@ -72,4 +72,12 @@ public class ReviewController {
 		return ResponseEntity.noContent().build();
  	}
 	
+	/* ===================== ADMIN ===================== */
+
+	@DeleteMapping("/admin/reviews/{id}")
+	public ResponseEntity<Void> deleteAsAdmin(@PathVariable Long id) {
+		reviewS.deleteAsAdmin(id);
+		return ResponseEntity.noContent().build();
+	}
+	
 }
